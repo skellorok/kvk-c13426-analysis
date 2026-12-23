@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KvK C13426 — March of the Legions Dashboard</title>
+<style>
+  :root {
+    --c-x: var(--chart-1, #f43f5e);
+    --c-xiii: var(--chart-2, #f59e0b);
+    --c-v: var(--chart-3, #06b6d4);
+    --c-viii: var(--chart-4, #818cf8);
+    --bar-kp: #ef4444;
+    --bar-t4: #a855f7;
+    --bar-t5: #f97316;
+    --bar-dead: #eab308;
+    --bar-acclaim: #06b6d4;
+    --bar-healed: #22c55e;
+    --bar-pwr: #3b82f6;
+    --r: var(--radius, 10px);
+    --bg-card: var(--card, #14171f);
+    --bg-sec: var(--secondary, #1c202b);
+    --fg: var(--foreground, #eef1f6);
+    --fg-muted: var(--muted-foreground, #94a3b8);
+    --bdr: var(--border, rgba(148, 163, 184, 0.18));
+    --accent-c: var(--primary, #60a5fa);
+    --warn-c: var(--warning, #f59e0b);
+    --ok-c: var(--success, #22c55e);
+    --bad-c: var(--destructive, #ef4444);
+    --mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    --sans: var(--font-sans, system-ui, -apple-system, Segoe UI, Roboto, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--sans);
+    color: var(--fg);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--bdr);
+    border-radius: var(--r);
+    padding: 16px;
+  }
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+  }
+  .ctrl-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--bg-sec);
+    border: 1px solid var(--bdr);
+    border-radius: calc(var(--r) - 2px);
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--fg-muted);
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: calc(var(--r) - 4px);
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+  .seg button.active {
+    background: var(--accent-c);
+    color: var(--primary-foreground, #0b0e14);
+  }
+  .switch-lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--fg-muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .switch-lbl input {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 28px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--bg-sec);
+    border: 1px solid var(--bdr);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin: 0;
+  }
+  .switch-lbl input::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--fg-muted);
+    transition: transform 0.15s, background 0.15s;
+  }
+  .switch-lbl input:checked {
+    background: var(--accent-c);
+    border-color: var(--accent-c);
+  }
+  .switch-lbl input:checked::after {
+    transform: translateX(12px);
+    background: var(--primary-foreground, #0b0e14);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  /* KPIs */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .kpi-card { padding: 12px 14px; }
+  .kpi-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--fg-muted);
+    font-weight: 600;
+  }
+  .kpi-val {
+    font-size: 20px;
+    font-weight: 700;
+    font-family: var(--mono);
+    margin-top: 3px;
+    letter-spacing: -0.02em;
+  }
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--fg-muted);
+    margin-top: 2px;
+  }
+  /* Section headers */
+  .section-hdr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .section-sub {
+    font-size: 11px;
+    color: var(--fg-muted);
+  }
+  /* ROKSTATS-style Expandable Camps Ranking Table */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+  table.rank-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  table.rank-tbl th {
+    text-align: right;
+    padding: 8px 6px;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--fg-muted);
+    border-bottom: 1px solid var(--bdr);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  table.rank-tbl th:first-child { text-align: left; }
+  table.rank-tbl th:hover { color: var(--fg); }
+  table.rank-tbl th.sorted { color: var(--accent-c); }
+  table.rank-tbl td {
+    padding: 9px 6px;
+    border-bottom: 1px solid var(--bdr);
+    text-align: right;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  table.rank-tbl td:first-child { text-align: left; }
+  tr.camp-row {
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  tr.camp-row:hover { background: var(--bg-sec); }
+  tr.kd-child-row {
+    cursor: pointer;
+    background: rgba(148, 163, 184, 0.035);
+    transition: background 0.12s;
+  }
+  tr.kd-child-row:hover { background: var(--bg-sec); }
+  .chev {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    color: var(--fg-muted);
+    transition: transform 0.15s ease;
+    font-size: 11px;
+    margin-right: 4px;
+  }
+  .chev.open { transform: rotate(90deg); color: var(--fg); }
+  .camp-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .camp-badge {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .camp-title { font-weight: 700; font-size: 12.5px; }
+  .camp-meta { font-size: 10.5px; color: var(--fg-muted); }
+  .kd-indent {
+    padding-left: 22px !important;
+  }
+  .kd-tag {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .kd-sub {
+    font-size: 10.5px;
+    color: var(--fg-muted);
+    margin-left: 4px;
+  }
+  @media (max-width: 780px) {
+    .kd-sub { display: none; }
+  }
+  /* Metric cell with ROKSTATS horizontal progress bar */
+  .mcell {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    min-width: 64px;
+    width: 100%;
+  }
+  .mval {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .msub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--fg-muted);
+    line-height: 1.2;
+  }
+  .mbar-track {
+    width: 100%;
+    height: 3px;
+    background: rgba(148, 163, 184, 0.16);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .mbar-fill {
+    height: 100%;
+    border-radius: 99px;
+  }
+  /* Expanded Kingdom 3-KvK Drawer */
+  tr.kd-detail-row td {
+    padding: 10px 12px 12px 26px;
+    background: var(--bg-sec);
+    text-align: left;
+    white-space: normal;
+  }
+  .detail-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .detail-meta-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 8px;
+  }
+  .mini-box {
+    background: var(--bg-card);
+    border: 1px solid var(--bdr);
+    border-radius: 7px;
+    padding: 9px 11px;
+  }
+  .mini-lbl {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--fg-muted);
+    font-weight: 600;
+  }
+  .pb-bar {
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    margin: 6px 0 4px;
+  }
+  .pb-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 10px;
+    color: var(--fg-muted);
+    font-family: var(--mono);
+  }
+  .sub-kvk-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    background: var(--bg-card);
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .sub-kvk-tbl th, .sub-kvk-tbl td {
+    padding: 5px 7px;
+    border-bottom: 1px solid var(--bdr);
+    text-align: right;
+    font-family: var(--mono);
+  }
+  .sub-kvk-tbl th:first-child, .sub-kvk-tbl td:first-child,
+  .sub-kvk-tbl th:nth-child(2), .sub-kvk-tbl td:nth-child(2) {
+    text-align: left;
+    font-family: var(--sans);
+  }
+  .sub-kvk-tbl th {
+    font-size: 10px;
+    color: var(--fg-muted);
+    text-transform: uppercase;
+  }
+  .pos { color: var(--ok-c); }
+  .neg { color: var(--bad-c); }
+  .vac-pill {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    background: rgba(245, 158, 11, 0.14);
+    color: var(--warn-c);
+    font-family: var(--mono);
+    font-weight: 600;
+  }
+  /* Charts */
+  .charts-2col {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 960px) {
+    .charts-2col { grid-template-columns: 1fr 1fr; }
+  }
+  .hbar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hbar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .hbar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .hbar-name {
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hbar-total {
+    font-family: var(--mono);
+    font-weight: 700;
+  }
+  .hbar-track {
+    width: 100%;
+    height: 22px;
+    background: var(--bg-sec);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+  }
+  .hbar-seg {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: #0b0e14;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .svg-box svg {
+    width: 100%;
+    display: block;
+    overflow: visible;
+  }
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--fg-muted);
+    margin-top: 6px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 999;
+    background: var(--popover, #0f172a);
+    color: var(--popover-foreground, #f8fafc);
+    border: 1px solid var(--bdr);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    display: none;
+    max-width: 260px;
+  }
+  .tt-title { font-weight: 700; margin-bottom: 4px; }
+  .tt-row { display: flex; justify-content: space-between; gap: 14px; font-family: var(--mono); font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Global Controls -->
+  <div class="card controls-bar">
+    <div class="ctrl-group">
+      <div class="seg" id="datasetSeg">
+        <button data-val="ch25" class="active">CH25 Only</button>
+        <button data-val="t300">Top 300</button>
+      </div>
+      <div class="seg" id="vacSeg">
+        <button data-val="eff" class="active">Excl. Vacation</button>
+        <button data-val="tot">Incl. Vacation</button>
+      </div>
+    </div>
+    <div class="ctrl-group" style="font-size:11.5px;color:var(--fg-muted)">
+      KvK C13426 &middot; 4 Camps &middot; 18 Kingdoms
+    </div>
+  </div>
+
+  <!-- Top KPIs -->
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- ROKSTATS-Style Expandable Camps Ranking -->
+  <div class="card">
+    <div class="section-hdr">
+      <div>
+        <div class="section-title">Camps Ranking</div>
+        <div class="section-sub">Click any camp to expand kingdoms &middot; click any kingdom for its 3 individual KvKs &amp; power split</div>
+      </div>
+      <div class="ctrl-group">
+        <label class="switch-lbl"><input type="checkbox" id="showKdsToggle" /> Show Kingdoms</label>
+        <label class="switch-lbl"><input type="checkbox" id="ungroupToggle" /> Ungroup</label>
+      </div>
+    </div>
+    <div style="margin-bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+      <div class="seg" id="rankModeSeg">
+        <button data-mode="last3" class="active">Last 3 KvKs Total</button>
+        <button data-mode="last1">Last KvK (#1)</button>
+        <button data-mode="current">Current Stats &amp; Vacation</button>
+      </div>
+      <div class="section-sub" id="rankHint">Totals summed across each kingdom's last 3 completed KvKs</div>
+    </div>
+    <div class="table-wrap">
+      <table class="rank-tbl">
+        <thead><tr id="rankHead"></tr></thead>
+        <tbody id="rankBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Stacked Camp Breakdown -->
+  <div class="card">
+    <div class="section-hdr">
+      <div>
+        <div class="section-title">Camp Head-to-Head Breakdown (Stacked by Kingdom)</div>
+        <div class="section-sub">Hover any segment to inspect individual kingdom share</div>
+      </div>
+      <div class="seg" id="barMetricSeg">
+        <button data-m="tot3Kp" class="active">3-KvK Total KP</button>
+        <button data-m="tot3Deaths">3-KvK Deaths</button>
+        <button data-m="tot3Acclaim">3-KvK Acclaim</button>
+        <button data-m="power">Power</button>
+        <button data-m="kp">Lifetime KP</button>
+        <button data-m="vacKp">Vacation KP</button>
+      </div>
+    </div>
+    <div class="hbar-list" id="campHbars"></div>
+  </div>
+
+  <!-- 2-Column Charts -->
+  <div class="charts-2col">
+    <div class="card">
+      <div class="section-hdr">
+        <div>
+          <div class="section-title">Last 3 KvKs Momentum by Camp</div>
+          <div class="section-sub">KvK #3 (oldest) &rarr; KvK #2 &rarr; KvK #1 (most recent)</div>
+        </div>
+        <div class="seg" id="trendMetricSeg">
+          <button data-m="kp" class="active">KP</button>
+          <button data-m="deaths">Deaths</button>
+          <button data-m="acclaim">Acclaim</button>
+          <button data-m="healed">Healed</button>
+        </div>
+      </div>
+      <div class="svg-box" id="trendChart"></div>
+      <div class="legend-row">
+        <span class="legend-item"><span class="dot" style="background:var(--c-x)"></span>Fire</span>
+        <span class="legend-item"><span class="dot" style="background:var(--c-xiii)"></span>Earth</span>
+        <span class="legend-item"><span class="dot" style="background:var(--c-v)"></span>Water</span>
+        <span class="legend-item"><span class="dot" style="background:var(--c-viii)"></span>Wind</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-hdr">
+        <div>
+          <div class="section-title">Kingdom Power vs. 3-KvK Total KP</div>
+          <div class="section-sub">Top-left = highest fighting output per power; bubble size = Vacation KP</div>
+        </div>
+      </div>
+      <div class="svg-box" id="scatterChart"></div>
+      <div class="legend-row">
+        <span class="legend-item"><span class="dot" style="background:var(--c-x)"></span>Fire</span>
+        <span class="legend-item"><span class="dot" style="background:var(--c-xiii)"></span>Earth</span>
+        <span class="legend-item"><span class="dot" style="background:var(--c-v)"></span>Water</span>
+        <span class="legend-item"><span class="dot" style="background:var(--c-viii)"></span>Wind</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const RAW = {"ch25":[{"camp":"Legion X: Equestris","region":"Etruria","rank":112,"kd":1076,"name":"Kingdom of Taif","power":15472982519,"powerCapped":15466843118.6,"effPower":15472982519,"troop":4306795970,"building":4347340856,"tech":5843850106,"commander":971565400,"kp":153662097492,"effKp":153662097492,"t4":4118415300,"t5":5512674387,"t4t5kp":151437640740,"deaths":2389540301,"effDeaths":2389540301,"kpPwr":9.93,"ch25":273,"acclaim":301683851,"effAcclaim":301683851,"acclaimPlayers":166,"vacCount":0,"vacPower":0,"vacKp":0,"vacDeaths":0,"vacAcclaim":0,"lastKvkCode":"C13295","lastKvkKp":12807511054,"lastKvkDeaths":107896026,"lastKvkAcclaim":215543037},{"camp":"Legion X: Equestris","region":"Etruria","rank":816,"kd":3855,"name":"Kingdom of Eldermourne","power":8838468569,"powerCapped":8869331391,"effPower":8689987915,"troop":1850910910,"building":3166325873,"tech":3281788408,"commander":569189950,"kp":128897294121,"effKp":128299984427,"t4":4788159343,"t5":3838858324,"t4t5kp":124658759910,"deaths":1091926256,"effDeaths":1073975106,"kpPwr":14.58,"ch25":221,"acclaim":319702447,"effAcclaim":318998792,"acclaimPlayers":134,"vacCount":5,"vacPower":148480654,"vacKp":597309694,"vacDeaths":17951150,"vacAcclaim":703655,"lastKvkCode":"C13295","lastKvkKp":23776539985,"lastKvkDeaths":118032893,"lastKvkAcclaim":327858925},{"camp":"Legion X: Equestris","region":"Etruria","rank":938,"kd":1533,"name":"Kingdom of Pukekohe","power":9108023585,"powerCapped":9092882330.6,"effPower":8342695570,"troop":3519341226,"building":2471943611,"tech":2506811738,"commander":609903150,"kp":421393454487,"effKp":383625821679,"t4":8300362925,"t5":16815170531,"t4t5kp":419307039870,"deaths":2100902540,"effDeaths":1881756220,"kpPwr":46.27,"ch25":187,"acclaim":670048943,"effAcclaim":616472696,"acclaimPlayers":150,"vacCount":13,"vacPower":765328015,"vacKp":37767632808,"vacDeaths":219146320,"vacAcclaim":53576247,"lastKvkCode":"C13292","lastKvkKp":31696948491,"lastKvkDeaths":166154606,"lastKvkAcclaim":522149115},{"camp":"Legion X: Equestris","region":"Etruria","rank":952,"kd":3653,"name":"Kingdom of Zephyria","power":8956115421,"powerCapped":8955909021,"effPower":8310668355,"troop":2267294702,"building":2828419272,"tech":3241465993,"commander":617978800,"kp":203297225985,"effKp":180511546443,"t4":5976614112,"t5":7030314008,"t4t5kp":200372421280,"deaths":1587750133,"effDeaths":1405833781,"kpPwr":22.7,"ch25":196,"acclaim":368666752,"effAcclaim":326107150,"acclaimPlayers":109,"vacCount":10,"vacPower":645447066,"vacKp":22785679542,"vacDeaths":181916352,"vacAcclaim":42559602,"lastKvkCode":"C13305","lastKvkKp":12658792383,"lastKvkDeaths":81854536,"lastKvkAcclaim":182581304},{"camp":"Legion X: Equestris","region":"Etruria","rank":1403,"kd":3736,"name":"Kingdom of Tallink","power":7995022664,"powerCapped":7995022664,"effPower":7250435809,"troop":2145235232,"building":2466662656,"tech":2846831291,"commander":536059500,"kp":202899000627,"effKp":184457549221,"t4":6346552085,"t5":6805279461,"t4t5kp":199571110070,"deaths":1317455769,"effDeaths":1170909145,"kpPwr":25.38,"ch25":171,"acclaim":498298740,"effAcclaim":468187072,"acclaimPlayers":108,"vacCount":11,"vacPower":744586855,"vacKp":18441451406,"vacDeaths":146546624,"vacAcclaim":30111668,"lastKvkCode":"C13283","lastKvkKp":22897970704,"lastKvkDeaths":164017224,"lastKvkAcclaim":358130059},{"camp":"Legion XIII: Gemina","region":"Sabina","rank":288,"kd":1185,"name":"Kingdom of Vandal","power":12416553315,"powerCapped":12371590211,"effPower":11783240003,"troop":3384146952,"building":3767152100,"tech":4356713839,"commander":861632500,"kp":321468075343,"effKp":302578568192,"t4":7441514874,"t5":12269102018,"t4t5kp":319797189100,"deaths":2772589911,"effDeaths":2605619099,"kpPwr":25.89,"ch25":278,"acclaim":429913807,"effAcclaim":429343171,"acclaimPlayers":138,"vacCount":9,"vacPower":633313312,"vacKp":18889507151,"vacDeaths":166970812,"vacAcclaim":570636,"lastKvkCode":"C13282","lastKvkKp":34818387486,"lastKvkDeaths":167504140,"lastKvkAcclaim":490790757},{"camp":"Legion XIII: Gemina","region":"Sabina","rank":1025,"kd":3019,"name":"Kingdom of Gregory","power":8489818783,"powerCapped":8465539958.4,"effPower":8115383517,"troop":3074794061,"building":2308354294,"tech":2543192078,"commander":563344350,"kp":389867515544,"effKp":380196597562,"t4":9302251621,"t5":14669449345,"t4t5kp":386411503110,"deaths":2157475111,"effDeaths":2046389803,"kpPwr":45.92,"ch25":165,"acclaim":605116469,"effAcclaim":598311292,"acclaimPlayers":133,"vacCount":6,"vacPower":374435266,"vacKp":9670917982,"vacDeaths":111085308,"vacAcclaim":6805177,"lastKvkCode":"C13319","lastKvkKp":27133196174,"lastKvkDeaths":94256793,"lastKvkAcclaim":378461370},{"camp":"Legion XIII: Gemina","region":"Sabina","rank":1147,"kd":3808,"name":"Kingdom of Lains","power":7938777970,"powerCapped":7929361129,"effPower":7797767841,"troop":2259608884,"building":2333170287,"tech":2845985099,"commander":490032500,"kp":127948569461,"effKp":126523830616,"t4":4609884167,"t5":3933041103,"t4t5kp":124759663730,"deaths":958056064,"effDeaths":947545748,"kpPwr":16.12,"ch25":156,"acclaim":317250291,"effAcclaim":312601038,"acclaimPlayers":115,"vacCount":2,"vacPower":141010129,"vacKp":1424738845,"vacDeaths":10510316,"vacAcclaim":4649253,"lastKvkCode":"C13325","lastKvkKp":15213639787,"lastKvkDeaths":95356130,"lastKvkAcclaim":223044956},{"camp":"Legion XIII: Gemina","region":"Sabina","rank":1517,"kd":2927,"name":"Kingdom of Utershire","power":7816753355,"powerCapped":7816753355,"effPower":6973726696,"troop":2401092535,"building":2081419487,"tech":2747041020,"commander":584323450,"kp":305469235695,"effKp":242495269226,"t4":6893445745,"t5":11688252007,"t4t5kp":302699497590,"deaths":2001039672,"effDeaths":1711368346,"kpPwr":39.08,"ch25":135,"acclaim":518279639,"effAcclaim":401114798,"acclaimPlayers":108,"vacCount":9,"vacPower":843026659,"vacKp":62973966469,"vacDeaths":289671326,"vacAcclaim":117164841,"lastKvkCode":"C13294","lastKvkKp":24220611816,"lastKvkDeaths":119412943,"lastKvkAcclaim":373824895},{"camp":"Legion V: Alaudae","region":"Rutuli","rank":402,"kd":2298,"name":"Kingdom of Tilapa","power":11389537904,"powerCapped":11387734472,"effPower":10747371176,"troop":2987065331,"building":4039515628,"tech":3577437833,"commander":783020450,"kp":395674107320,"effKp":374019171870,"t4":8616693613,"t5":15303504938,"t4t5kp":392237034890,"deaths":2454187474,"effDeaths":2312668103,"kpPwr":34.74,"ch25":330,"acclaim":687663128,"effAcclaim":635351618,"acclaimPlayers":132,"vacCount":9,"vacPower":642166728,"vacKp":21654935450,"vacDeaths":141519371,"vacAcclaim":52311510,"lastKvkCode":"C13293","lastKvkKp":40484111907,"lastKvkDeaths":161647166,"lastKvkAcclaim":589862057},{"camp":"Legion V: Alaudae","region":"Rutuli","rank":413,"kd":3640,"name":"Kingdom of Zephyrus","power":10900671424,"powerCapped":10839259858.2,"effPower":10621700658,"troop":2857064929,"building":3694788667,"tech":3581217547,"commander":709280150,"kp":216350027473,"effKp":206677574690,"t4":5678468471,"t5":7809039481,"t4t5kp":212965474330,"deaths":1743311833,"effDeaths":1703929453,"kpPwr":19.85,"ch25":295,"acclaim":373756026,"effAcclaim":356827705,"acclaimPlayers":134,"vacCount":4,"vacPower":278970766,"vacKp":9672452783,"vacDeaths":39382380,"vacAcclaim":16928321,"lastKvkCode":"C13317","lastKvkKp":11515122621,"lastKvkDeaths":96189539,"lastKvkAcclaim":165929382},{"camp":"Legion V: Alaudae","region":"Rutuli","rank":1373,"kd":3667,"name":"Kingdom of Lunaris","power":7447305560,"powerCapped":7327084196.2,"effPower":7304907081,"troop":2179497796,"building":2055398658,"tech":2588299410,"commander":503652200,"kp":267800284690,"effKp":265908651251,"t4":7177773461,"t5":9606387437,"t4t5kp":263905483350,"deaths":1456781977,"effDeaths":1440438320,"kpPwr":35.96,"ch25":139,"acclaim":615162813,"effAcclaim":611529544,"acclaimPlayers":97,"vacCount":5,"vacPower":142398479,"vacKp":1891633439,"vacDeaths":16343657,"vacAcclaim":3633269,"lastKvkCode":"C13337","lastKvkKp":7694379535,"lastKvkDeaths":42763742,"lastKvkAcclaim":98587346},{"camp":"Legion V: Alaudae","region":"Rutuli","rank":1449,"kd":3609,"name":"Kingdom of Arthalon","power":7488402571,"powerCapped":7510511190.8,"effPower":7139547395,"troop":2128011424,"building":2124278336,"tech":2772689886,"commander":485369200,"kp":216249051138,"effKp":209581539173,"t4":5899867677,"t5":7721835839,"t4t5kp":213435393550,"deaths":1230420368,"effDeaths":1178778487,"kpPwr":28.88,"ch25":134,"acclaim":549891437,"effAcclaim":528327244,"acclaimPlayers":84,"vacCount":5,"vacPower":348855176,"vacKp":6667511965,"vacDeaths":51641881,"vacAcclaim":21564193,"lastKvkCode":"C13294","lastKvkKp":24936030096,"lastKvkDeaths":116102784,"lastKvkAcclaim":365313572},{"camp":"Legion VIII: Augusta","region":"Volsci","rank":95,"kd":1082,"name":"Kingdom of Seyfert","power":16275601390,"powerCapped":16144531578.8,"effPower":16006823931,"troop":7050386178,"building":3548075705,"tech":4816148157,"commander":859767150,"kp":111181323618,"effKp":111109162390,"t4":2999883623,"t5":3988759328,"t4t5kp":109774022790,"deaths":1944453634,"effDeaths":1929048848,"kpPwr":6.83,"ch25":224,"acclaim":201844993,"effAcclaim":201844993,"acclaimPlayers":133,"vacCount":3,"vacPower":268777459,"vacKp":72161228,"vacDeaths":15404786,"vacAcclaim":0,"lastKvkCode":"C13296","lastKvkKp":8883306825,"lastKvkDeaths":120506981,"lastKvkAcclaim":163289463},{"camp":"Legion VIII: Augusta","region":"Volsci","rank":471,"kd":3224,"name":"Kingdom of Vovi","power":10739550604,"powerCapped":10739194774,"effPower":10193851510,"troop":2600174582,"building":3390899393,"tech":4018597349,"commander":728663450,"kp":168350673546,"effKp":156703452761,"t4":5272805716,"t5":5630068786,"t4t5kp":165329432880,"deaths":1947468021,"effDeaths":1850852387,"kpPwr":15.68,"ch25":234,"acclaim":324651487,"effAcclaim":298595688,"acclaimPlayers":139,"vacCount":8,"vacPower":545699094,"vacKp":11647220785,"vacDeaths":96615634,"vacAcclaim":26055799,"lastKvkCode":"C13295","lastKvkKp":15394612879,"lastKvkDeaths":91857440,"lastKvkAcclaim":240740741},{"camp":"Legion VIII: Augusta","region":"Volsci","rank":869,"kd":3778,"name":"Kingdom of Rafina","power":8666511087,"powerCapped":8660457612,"effPower":8537930159,"troop":2108270183,"building":2650157625,"tech":3343272744,"commander":558234600,"kp":127384885009,"effKp":123665188138,"t4":5401372454,"t5":3503725831,"t4t5kp":124088241160,"deaths":1316486218,"effDeaths":1289418387,"kpPwr":14.7,"ch25":173,"acclaim":270086446,"effAcclaim":264960681,"acclaimPlayers":129,"vacCount":6,"vacPower":128580928,"vacKp":3719696871,"vacDeaths":27067831,"vacAcclaim":5125765,"lastKvkCode":"C13285","lastKvkKp":10723392521,"lastKvkDeaths":87912742,"lastKvkAcclaim":157071408},{"camp":"Legion VIII: Augusta","region":"Volsci","rank":1177,"kd":3238,"name":"Kingdom of Tachy","power":8187641266,"powerCapped":8158742688.6,"effPower":7711178557,"troop":3130150159,"building":2088402647,"tech":2444953146,"commander":523105700,"kp":340033251124,"effKp":317601839851,"t4":7807952535,"t5":12945926705,"t4t5kp":336998059450,"deaths":1617860211,"effDeaths":1513828312,"kpPwr":41.53,"ch25":148,"acclaim":565073164,"effAcclaim":529498261,"acclaimPlayers":104,"vacCount":6,"vacPower":476462709,"vacKp":22431411273,"vacDeaths":104031899,"vacAcclaim":35574903,"lastKvkCode":"C13315","lastKvkKp":14451776905,"lastKvkDeaths":65187256,"lastKvkAcclaim":206673170},{"camp":"Legion VIII: Augusta","region":"Volsci","rank":1366,"kd":3571,"name":"Kingdom of Celestaio","power":7625716384,"powerCapped":7631993401.4,"effPower":7327432052,"troop":2487587650,"building":2204023458,"tech":2436321298,"commander":505176950,"kp":288128664689,"effKp":277848881609,"t4":7287251372,"t5":10627914705,"t4t5kp":285430807820,"deaths":1600873070,"effDeaths":1540210580,"kpPwr":37.78,"ch25":159,"acclaim":486003145,"effAcclaim":459855960,"acclaimPlayers":111,"vacCount":3,"vacPower":298284332,"vacKp":10279783080,"vacDeaths":60662490,"vacAcclaim":26147185,"lastKvkCode":"C13293","lastKvkKp":35162844840,"lastKvkDeaths":175669143,"lastKvkAcclaim":494632365}],"t300":[{"camp":"Legion X: Equestris","region":"Etruria","rank":77,"kd":1076,"name":"Kingdom of Taif","power":15875839025,"powerCapped":15466843118.6,"effPower":15875839025,"troop":4306795970,"building":4347340856,"tech":5843850106,"commander":971565400,"kp":153717116018,"effKp":153717116018,"t4":4118415300,"t5":5512674387,"t4t5kp":151437640740,"deaths":2389540301,"effDeaths":2389540301,"kpPwr":9.68,"ch25":271,"acclaim":301683851,"effAcclaim":301683851,"acclaimPlayers":166,"vacCount":0,"vacPower":0,"vacKp":0,"vacDeaths":0,"vacAcclaim":0,"lastKvkCode":"C13295","lastKvkKp":12807511054,"lastKvkDeaths":107896026,"lastKvkAcclaim":215543037},{"camp":"Legion X: Equestris","region":"Etruria","rank":712,"kd":3855,"name":"Kingdom of Eldermourne","power":10092200116,"powerCapped":8869331391,"effPower":9943719462,"troop":1850910910,"building":3166325873,"tech":3281788408,"commander":569189950,"kp":129158738245,"effKp":128561428551,"t4":4788159343,"t5":3838858324,"t4t5kp":124658759910,"deaths":1091926256,"effDeaths":1073975106,"kpPwr":12.8,"ch25":217,"acclaim":319702447,"effAcclaim":318998792,"acclaimPlayers":134,"vacCount":5,"vacPower":148480654,"vacKp":597309694,"vacDeaths":17951150,"vacAcclaim":703655,"lastKvkCode":"C13295","lastKvkKp":23776539985,"lastKvkDeaths":118032893,"lastKvkAcclaim":327858925},{"camp":"Legion X: Equestris","region":"Etruria","rank":850,"kd":3653,"name":"Kingdom of Zephyria","power":10180071903,"powerCapped":8955909021,"effPower":9534624837,"troop":2267294702,"building":2828419272,"tech":3241465993,"commander":617978800,"kp":203478351493,"effKp":180692671951,"t4":5976614112,"t5":7030314008,"t4t5kp":200372421280,"deaths":1587750133,"effDeaths":1405833781,"kpPwr":19.99,"ch25":196,"acclaim":368666752,"effAcclaim":326107150,"acclaimPlayers":109,"vacCount":10,"vacPower":645447066,"vacKp":22785679542,"vacDeaths":181916352,"vacAcclaim":42559602,"lastKvkCode":"C13305","lastKvkKp":12658792383,"lastKvkDeaths":81854536,"lastKvkAcclaim":182581304},{"camp":"Legion X: Equestris","region":"Etruria","rank":1371,"kd":1533,"name":"Kingdom of Pukekohe","power":9108023585,"powerCapped":9092882330.6,"effPower":8342695570,"troop":3519341226,"building":2471943611,"tech":2506811738,"commander":609903150,"kp":421393454487,"effKp":383625821679,"t4":8300362925,"t5":16815170531,"t4t5kp":419307039870,"deaths":2100902540,"effDeaths":1881756220,"kpPwr":46.27,"ch25":187,"acclaim":670048943,"effAcclaim":616472696,"acclaimPlayers":150,"vacCount":13,"vacPower":765328015,"vacKp":37767632808,"vacDeaths":219146320,"vacAcclaim":53576247,"lastKvkCode":"C13292","lastKvkKp":31696948491,"lastKvkDeaths":166154606,"lastKvkAcclaim":522149115},{"camp":"Legion X: Equestris","region":"Etruria","rank":1852,"kd":3736,"name":"Kingdom of Tallink","power":7995022664,"powerCapped":7995022664,"effPower":7250435809,"troop":2145235232,"building":2466662656,"tech":2846831291,"commander":536059500,"kp":202899000627,"effKp":184457549221,"t4":6346552085,"t5":6805279461,"t4t5kp":199571110070,"deaths":1317455769,"effDeaths":1170909145,"kpPwr":25.38,"ch25":171,"acclaim":498298740,"effAcclaim":468187072,"acclaimPlayers":108,"vacCount":11,"vacPower":744586855,"vacKp":18441451406,"vacDeaths":146546624,"vacAcclaim":30111668,"lastKvkCode":"C13283","lastKvkKp":22897970704,"lastKvkDeaths":164017224,"lastKvkAcclaim":358130059},{"camp":"Legion XIII: Gemina","region":"Sabina","rank":292,"kd":1185,"name":"Kingdom of Vandal","power":12917870996,"powerCapped":12371590211,"effPower":12284557684,"troop":3384146952,"building":3767152100,"tech":4356713839,"commander":861632500,"kp":321527772301,"effKp":302638265150,"t4":7441514874,"t5":12269102018,"t4t5kp":319797189100,"deaths":2772589911,"effDeaths":2605619099,"kpPwr":24.89,"ch25":261,"acclaim":429913807,"effAcclaim":429343171,"acclaimPlayers":138,"vacCount":9,"vacPower":633313312,"vacKp":18889507151,"vacDeaths":166970812,"vacAcclaim":570636,"lastKvkCode":"C13282","lastKvkKp":34818387486,"lastKvkDeaths":167504140,"lastKvkAcclaim":490790757},{"camp":"Legion XIII: Gemina","region":"Sabina","rank":962,"kd":3808,"name":"Kingdom of Lains","power":9432536618,"powerCapped":7929361129,"effPower":9291526489,"troop":2259608884,"building":2333170287,"tech":2845985099,"commander":490032500,"kp":128404704942,"effKp":126979966097,"t4":4609884167,"t5":3933041103,"t4t5kp":124759663730,"deaths":958056064,"effDeaths":947545748,"kpPwr":13.61,"ch25":156,"acclaim":317250291,"effAcclaim":312601038,"acclaimPlayers":115,"vacCount":2,"vacPower":141010129,"vacKp":1424738845,"vacDeaths":10510316,"vacAcclaim":4649253,"lastKvkCode":"C13325","lastKvkKp":15213639787,"lastKvkDeaths":95356130,"lastKvkAcclaim":223044956},{"camp":"Legion XIII: Gemina","region":"Sabina","rank":1459,"kd":3019,"name":"Kingdom of Gregory","power":8489818783,"powerCapped":8465539958.4,"effPower":8115383517,"troop":3074794061,"building":2308354294,"tech":2543192078,"commander":563344350,"kp":389867515544,"effKp":380196597562,"t4":9302251621,"t5":14669449345,"t4t5kp":386411503110,"deaths":2157475111,"effDeaths":2046389803,"kpPwr":45.92,"ch25":165,"acclaim":605116469,"effAcclaim":598311292,"acclaimPlayers":133,"vacCount":6,"vacPower":374435266,"vacKp":9670917982,"vacDeaths":111085308,"vacAcclaim":6805177,"lastKvkCode":"C13319","lastKvkKp":27133196174,"lastKvkDeaths":94256793,"lastKvkAcclaim":378461370},{"camp":"Legion XIII: Gemina","region":"Sabina","rank":1975,"kd":2927,"name":"Kingdom of Utershire","power":7816753355,"powerCapped":7816753355,"effPower":6973726696,"troop":2401092535,"building":2081419487,"tech":2747041020,"commander":584323450,"kp":305469235695,"effKp":242495269226,"t4":6893445745,"t5":11688252007,"t4t5kp":302699497590,"deaths":2001039672,"effDeaths":1711368346,"kpPwr":39.08,"ch25":135,"acclaim":518279639,"effAcclaim":401114798,"acclaimPlayers":108,"vacCount":9,"vacPower":843026659,"vacKp":62973966469,"vacDeaths":289671326,"vacAcclaim":117164841,"lastKvkCode":"C13294","lastKvkKp":24220611816,"lastKvkDeaths":119412943,"lastKvkAcclaim":373824895},{"camp":"Legion V: Alaudae","region":"Rutuli","rank":459,"kd":3640,"name":"Kingdom of Zephyrus","power":11358145908,"powerCapped":10839259858.2,"effPower":11079175142,"troop":2857064929,"building":3694788667,"tech":3581217547,"commander":709280150,"kp":216550094670,"effKp":206877641887,"t4":5678468471,"t5":7809039481,"t4t5kp":212965474330,"deaths":1743311833,"effDeaths":1703929453,"kpPwr":19.07,"ch25":252,"acclaim":373756026,"effAcclaim":356827705,"acclaimPlayers":134,"vacCount":4,"vacPower":278970766,"vacKp":9672452783,"vacDeaths":39382380,"vacAcclaim":16928321,"lastKvkCode":"C13317","lastKvkKp":11515122621,"lastKvkDeaths":96189539,"lastKvkAcclaim":165929382},{"camp":"Legion V: Alaudae","region":"Rutuli","rank":557,"kd":2298,"name":"Kingdom of Tilapa","power":11196489657,"powerCapped":11049298943,"effPower":10554322929,"troop":2946288891,"building":3822815512,"tech":3514202360,"commander":765296950,"kp":395550647178,"effKp":373895711728,"t4":8615210908,"t5":15303231716,"t4t5kp":392216743400,"deaths":2405976237,"effDeaths":2264456866,"kpPwr":35.33,"ch25":278,"acclaim":687646337,"effAcclaim":635334827,"acclaimPlayers":129,"vacCount":9,"vacPower":642166728,"vacKp":21654935450,"vacDeaths":141519371,"vacAcclaim":52311510,"lastKvkCode":"C13293","lastKvkKp":40484111907,"lastKvkDeaths":161647166,"lastKvkAcclaim":589862057},{"camp":"Legion V: Alaudae","region":"Rutuli","rank":897,"kd":3609,"name":"Kingdom of Arthalon","power":9771084765,"powerCapped":7510511190.8,"effPower":9422229589,"troop":2128011424,"building":2124278336,"tech":2772689886,"commander":485369200,"kp":216576611557,"effKp":209909099592,"t4":5899867677,"t5":7721835839,"t4t5kp":213435393550,"deaths":1230420368,"effDeaths":1178778487,"kpPwr":22.17,"ch25":133,"acclaim":549891437,"effAcclaim":528327244,"acclaimPlayers":84,"vacCount":5,"vacPower":348855176,"vacKp":6667511965,"vacDeaths":51641881,"vacAcclaim":21564193,"lastKvkCode":"C13294","lastKvkKp":24936030096,"lastKvkDeaths":116102784,"lastKvkAcclaim":365313572},{"camp":"Legion V: Alaudae","region":"Rutuli","rank":937,"kd":3667,"name":"Kingdom of Lunaris","power":9473627470,"powerCapped":7327084196.2,"effPower":9331228991,"troop":2179497796,"building":2055398658,"tech":2588299410,"commander":503652200,"kp":268239978327,"effKp":266348344888,"t4":7177773461,"t5":9606387437,"t4t5kp":263905483350,"deaths":1456781977,"effDeaths":1440438320,"kpPwr":28.31,"ch25":139,"acclaim":615162813,"effAcclaim":611529544,"acclaimPlayers":97,"vacCount":5,"vacPower":142398479,"vacKp":1891633439,"vacDeaths":16343657,"vacAcclaim":3633269,"lastKvkCode":"C13337","lastKvkKp":7694379535,"lastKvkDeaths":42763742,"lastKvkAcclaim":98587346},{"camp":"Legion VIII: Augusta","region":"Volsci","rank":74,"kd":1082,"name":"Kingdom of Seyfert","power":16275601390,"powerCapped":16144531578.8,"effPower":16006823931,"troop":7050386178,"building":3548075705,"tech":4816148157,"commander":859767150,"kp":111181323618,"effKp":111109162390,"t4":2999883623,"t5":3988759328,"t4t5kp":109774022790,"deaths":1944453634,"effDeaths":1929048848,"kpPwr":6.83,"ch25":224,"acclaim":201844993,"effAcclaim":201844993,"acclaimPlayers":133,"vacCount":3,"vacPower":268777459,"vacKp":72161228,"vacDeaths":15404786,"vacAcclaim":0,"lastKvkCode":"C13296","lastKvkKp":8883306825,"lastKvkDeaths":120506981,"lastKvkAcclaim":163289463},{"camp":"Legion VIII: Augusta","region":"Volsci","rank":410,"kd":3224,"name":"Kingdom of Vovi","power":11883295346,"powerCapped":10739194774,"effPower":11337596252,"troop":2600174582,"building":3390899393,"tech":4018597349,"commander":728663450,"kp":168603889665,"effKp":156956668880,"t4":5272805716,"t5":5630068786,"t4t5kp":165329432880,"deaths":1947468021,"effDeaths":1850852387,"kpPwr":14.19,"ch25":227,"acclaim":324651487,"effAcclaim":298595688,"acclaimPlayers":139,"vacCount":8,"vacPower":545699094,"vacKp":11647220785,"vacDeaths":96615634,"vacAcclaim":26055799,"lastKvkCode":"C13295","lastKvkKp":15394612879,"lastKvkDeaths":91857440,"lastKvkAcclaim":240740741},{"camp":"Legion VIII: Augusta","region":"Volsci","rank":789,"kd":3778,"name":"Kingdom of Rafina","power":9827088999,"powerCapped":8660457612,"effPower":9698508071,"troop":2108270183,"building":2650157625,"tech":3343272744,"commander":558234600,"kp":127784359242,"effKp":124064662371,"t4":5401372454,"t5":3503725831,"t4t5kp":124088241160,"deaths":1316486218,"effDeaths":1289418387,"kpPwr":13,"ch25":173,"acclaim":270086446,"effAcclaim":264960681,"acclaimPlayers":129,"vacCount":6,"vacPower":128580928,"vacKp":3719696871,"vacDeaths":27067831,"vacAcclaim":5125765,"lastKvkCode":"C13285","lastKvkKp":10723392521,"lastKvkDeaths":87912742,"lastKvkAcclaim":157071408},{"camp":"Legion VIII: Augusta","region":"Volsci","rank":888,"kd":3238,"name":"Kingdom of Tachy","power":9910469119,"powerCapped":8158742688.6,"effPower":9434006410,"troop":3130150159,"building":2088402647,"tech":2444953146,"commander":523105700,"kp":340220731623,"effKp":317789320350,"t4":7807952535,"t5":12945926705,"t4t5kp":336998059450,"deaths":1617860211,"effDeaths":1513828312,"kpPwr":34.33,"ch25":148,"acclaim":565073164,"effAcclaim":529498261,"acclaimPlayers":104,"vacCount":6,"vacPower":476462709,"vacKp":22431411273,"vacDeaths":104031899,"vacAcclaim":35574903,"lastKvkCode":"C13315","lastKvkKp":14451776905,"lastKvkDeaths":65187256,"lastKvkAcclaim":206673170},{"camp":"Legion VIII: Augusta","region":"Volsci","rank":1000,"kd":3571,"name":"Kingdom of Celestaio","power":9496691414,"powerCapped":7631993401.4,"effPower":9198407082,"troop":2487587650,"building":2204023458,"tech":2436321298,"commander":505176950,"kp":288384495306,"effKp":278104712226,"t4":7287251372,"t5":10627914705,"t4t5kp":285430807820,"deaths":1600873070,"effDeaths":1540210580,"kpPwr":30.37,"ch25":159,"acclaim":486003145,"effAcclaim":459855960,"acclaimPlayers":111,"vacCount":3,"vacPower":298284332,"vacKp":10279783080,"vacDeaths":60662490,"vacAcclaim":26147185,"lastKvkCode":"C13293","lastKvkKp":35162844840,"lastKvkDeaths":175669143,"lastKvkAcclaim":494632365}],"kvks":{"2298":[{"idx":1,"code":"#C13293","story":"King of All Britain","season":142,"openDate":"2026-08-28","closeDate":"2026-10-19","participants":20,"kp":40484111907,"t4t5kp":40446853710,"t4":382567995,"t5":1831058688,"deaths":161647166,"acclaim":589862057,"healed":1883520933,"powerStart":14910663771,"powerEnd":14167110814,"powerDiff":-743552957,"ch25":392,"tracked":723},{"idx":2,"code":"#C13172","story":"Song Of Troy","season":138,"openDate":"2026-05-08","closeDate":"2026-06-29","participants":24,"kp":33878865267,"t4t5kp":33863882040,"t4":282203364,"t5":1552092420,"deaths":96411819,"acclaim":462758124,"healed":1366749284,"powerStart":12537114268,"powerEnd":12217083557,"powerDiff":-320030711,"ch25":303,"tracked":596},{"idx":3,"code":"#C13045","story":"Tides Of War","season":134,"openDate":"2026-01-29","closeDate":"2026-03-28","participants":20,"kp":29055445287,"t4t5kp":29024034240,"t4":249507334,"t5":1326448045,"deaths":115261946,"acclaim":424786452,"healed":1608782220,"powerStart":16090794566,"powerEnd":15917182806,"powerDiff":-173611760,"ch25":394,"tracked":770}],"3609":[{"idx":1,"code":"#C13294","story":"King of All Britain","season":142,"openDate":"2026-08-28","closeDate":"2026-10-19","participants":20,"kp":24936030096,"t4t5kp":24888610640,"t4":188297218,"t5":1150281923,"deaths":116102784,"acclaim":365313572,"healed":1416683244,"powerStart":16377214773,"powerEnd":16149894894,"powerDiff":-227319879,"ch25":250,"tracked":1350},{"idx":2,"code":"#C13159","story":"Tides Of War","season":138,"openDate":"2026-05-08","closeDate":"2026-06-29","participants":20,"kp":19231146686,"t4t5kp":19162276180,"t4":299107312,"t5":808560153,"deaths":94876793,"acclaim":272735581,"healed":1125515578,"powerStart":15746130910,"powerEnd":15890592916,"powerDiff":144462006,"ch25":283,"tracked":1395},{"idx":3,"code":"#C13032","story":"Heroic Anthem","season":133,"openDate":"2026-01-15","closeDate":"2026-03-14","participants":36,"kp":7596712595,"t4t5kp":7529010310,"t4":108204079,"t5":322348476,"deaths":57837602,"acclaim":112741499,"healed":692229799,"powerStart":14627226031,"powerEnd":15008161981,"powerDiff":380935950,"ch25":315,"tracked":1362}],"3640":[{"idx":1,"code":"#C13317","story":"Mighty Assembly","season":143,"openDate":"2026-09-25","closeDate":"2026-11-16","participants":32,"kp":11515122621,"t4t5kp":11448452310,"t4":153842357,"t5":495501437,"deaths":96189539,"acclaim":165929382,"healed":734842914,"powerStart":16139081313,"powerEnd":16237842875,"powerDiff":98761562,"ch25":367,"tracked":1304},{"idx":2,"code":"#C13227","story":"Siege of Orleans","season":140,"openDate":"2026-07-03","closeDate":"2026-08-24","participants":24,"kp":17398349426,"t4t5kp":17281319960,"t4":202327342,"t5":762902327,"deaths":107563681,"acclaim":239810754,"healed":919157057,"powerStart":16693465807,"powerEnd":16642533150,"powerDiff":-50932657,"ch25":387,"tracked":1425},{"idx":3,"code":"#C13122","story":"Heroic Anthem","season":137,"openDate":"2026-04-10","closeDate":"2026-06-01","participants":24,"kp":22895387777,"t4t5kp":22747849370,"t4":322588193,"t5":976098372,"deaths":143149079,"acclaim":316991450,"healed":1358690347,"powerStart":18509237604,"powerEnd":18508767271,"powerDiff":-470333,"ch25":440,"tracked":1348}],"3667":[{"idx":1,"code":"#C13337","story":"Heroic Anthem","season":143,"openDate":"2026-09-25","closeDate":"2026-11-16","participants":16,"kp":7694379535,"t4t5kp":7587581470,"t4":116015479,"t5":321371334,"deaths":42763742,"acclaim":98587346,"healed":649717912,"powerStart":13091356939,"powerEnd":13190867721,"powerDiff":99510782,"ch25":195,"tracked":1096},{"idx":2,"code":"#C13214","story":"Heroic Anthem","season":140,"openDate":"2026-07-03","closeDate":"2026-08-24","participants":28,"kp":30987284347,"t4t5kp":30872412440,"t4":336414864,"t5":1375413190,"deaths":158001277,"acclaim":461871527,"healed":1799742312,"powerStart":13224730900,"powerEnd":12621935858,"powerDiff":-602795042,"ch25":193,"tracked":1179},{"idx":3,"code":"#C13105","story":"Tides Of War","season":136,"openDate":"2026-03-13","closeDate":"2026-05-04","participants":16,"kp":19673526634,"t4t5kp":19576676090,"t4":143632331,"t5":907017639,"deaths":109536825,"acclaim":288585149,"healed":1360229904,"powerStart":13604710771,"powerEnd":13527901349,"powerDiff":-76809422,"ch25":234,"tracked":1178}],"1082":[{"idx":1,"code":"#C13296","story":"King of All Britain","season":142,"openDate":"2026-08-28","closeDate":"2026-10-19","participants":24,"kp":8883306825,"t4t5kp":8874435320,"t4":138522522,"t5":374460505,"deaths":120506981,"acclaim":163289463,"healed":737412454,"powerStart":18165475054,"powerEnd":17853195709,"powerDiff":-312279345,"ch25":249,"tracked":439},{"idx":2,"code":"#C13163","story":"Tides Of War","season":138,"openDate":"2026-05-08","closeDate":"2026-06-29","participants":32,"kp":6982223448,"t4t5kp":6952348020,"t4":121413662,"t5":286910570,"deaths":92995406,"acclaim":118202478,"healed":623305028,"powerStart":17427037810,"powerEnd":17239309346,"powerDiff":-187728464,"ch25":242,"tracked":433},{"idx":3,"code":"#C13070","story":"Tides Of War","season":135,"openDate":"2026-02-12","closeDate":"2026-04-11","participants":24,"kp":1374810153,"t4t5kp":1354635560,"t4":55366404,"t5":40048576,"deaths":39815922,"acclaim":9063715,"healed":91962151,"powerStart":17739810464,"powerEnd":17975276617,"powerDiff":235466153,"ch25":257,"tracked":447}],"3224":[{"idx":1,"code":"#C13295","story":"King of All Britain","season":142,"openDate":"2026-08-28","closeDate":"2026-10-19","participants":24,"kp":15394612879,"t4t5kp":15364201270,"t4":143604735,"t5":696407696,"deaths":91857440,"acclaim":240740741,"healed":984017141,"powerStart":15099032052,"powerEnd":14964846271,"powerDiff":-134185781,"ch25":307,"tracked":897},{"idx":2,"code":"#C13172","story":"Song Of Troy","season":138,"openDate":"2026-05-08","closeDate":"2026-06-29","participants":24,"kp":17054001721,"t4t5kp":17029355050,"t4":218132405,"t5":742401550,"deaths":118123519,"acclaim":279836544,"healed":1134155837,"powerStart":16507342955,"powerEnd":16156484160,"powerDiff":-350858795,"ch25":326,"tracked":983},{"idx":3,"code":"#C13038","story":"Storm Of Stratagems","season":133,"openDate":"2026-01-15","closeDate":"2026-03-14","participants":12,"kp":18501108017,"t4t5kp":18445976770,"t4":227612083,"t5":808492797,"deaths":176281787,"acclaim":304956058,"healed":1257452649,"powerStart":17703990575,"powerEnd":17175973792,"powerDiff":-528016783,"ch25":383,"tracked":1131}],"3238":[{"idx":1,"code":"#C13315","story":"Mighty Assembly","season":143,"openDate":"2026-09-25","closeDate":"2026-11-16","participants":35,"kp":14451776905,"t4t5kp":14403888910,"t4":100375335,"t5":670006778,"deaths":65187256,"acclaim":206673170,"healed":742426348,"powerStart":12332524761,"powerEnd":12400480731,"powerDiff":67955970,"ch25":191,"tracked":797},{"idx":2,"code":"#C13216","story":"Heroic Anthem","season":140,"openDate":"2026-07-03","closeDate":"2026-08-24","participants":32,"kp":26080402944,"t4t5kp":26048446600,"t4":304774708,"t5":1150034976,"deaths":73110186,"acclaim":354567839,"healed":1028782159,"powerStart":12341933336,"powerEnd":12229749964,"powerDiff":-112183372,"ch25":201,"tracked":915},{"idx":3,"code":"#C13104","story":"Tides Of War","season":136,"openDate":"2026-03-13","closeDate":"2026-05-04","participants":16,"kp":41355608479,"t4t5kp":41323906070,"t4":238651739,"t5":1946869434,"deaths":186388462,"acclaim":623763245,"healed":2300562521,"powerStart":19411210922,"powerEnd":18765606994,"powerDiff":-645603928,"ch25":345,"tracked":1154}],"3571":[{"idx":1,"code":"#C13293","story":"King of All Britain","season":142,"openDate":"2026-08-28","closeDate":"2026-10-19","participants":20,"kp":35162844840,"t4t5kp":35128435110,"t4":303892323,"t5":1604475594,"deaths":175669143,"acclaim":494632365,"healed":1683455069,"powerStart":15204919264,"powerEnd":14650277968,"powerDiff":-554641296,"ch25":246,"tracked":1309},{"idx":2,"code":"#C13174","story":"Song Of Troy","season":138,"openDate":"2026-05-08","closeDate":"2026-06-29","participants":28,"kp":21684113191,"t4t5kp":21654345570,"t4":203864251,"t5":980785153,"deaths":81851733,"acclaim":304191364,"healed":1119499064,"powerStart":11594641540,"powerEnd":11455369706,"powerDiff":-139271834,"ch25":197,"tracked":1161},{"idx":3,"code":"#C13062","story":"King Of The Nile","season":135,"openDate":"2026-02-12","closeDate":"2026-04-11","participants":12,"kp":8724596243,"t4t5kp":8682379340,"t4":170521102,"t5":348858416,"deaths":47777242,"acclaim":126235462,"healed":722046701,"powerStart":13800074377,"powerEnd":14160514368,"powerDiff":360439991,"ch25":239,"tracked":1362}],"3778":[{"idx":1,"code":"#C13285","story":"Heroic Anthem","season":142,"openDate":"2026-08-28","closeDate":"2026-10-19","participants":32,"kp":10723392521,"t4t5kp":10665097630,"t4":149359835,"t5":458574964,"deaths":87912742,"acclaim":157071408,"healed":687143608,"powerStart":10748703693,"powerEnd":10716310276,"powerDiff":-32393417,"ch25":210,"tracked":1017},{"idx":2,"code":"#C13193","story":"King of All Britain","season":139,"openDate":"2026-06-05","closeDate":"2026-07-27","participants":20,"kp":16606072575,"t4t5kp":16473884000,"t4":218910332,"t5":714239034,"deaths":158177929,"acclaim":274929874,"healed":1724496427,"powerStart":14235793989,"powerEnd":14350097590,"powerDiff":114303601,"ch25":289,"tracked":1274},{"idx":3,"code":"#C13060","story":"Heroic Anthem","season":135,"openDate":"2026-02-05","closeDate":"2026-04-04","participants":20,"kp":15133491411,"t4t5kp":14920269070,"t4":706234277,"t5":392896315,"deaths":140251869,"acclaim":225841513,"healed":1856217535,"powerStart":14687953805,"powerEnd":15635448051,"powerDiff":947494246,"ch25":321,"tracked":1254}],"1076":[{"idx":1,"code":"#C13295","story":"King of All Britain","season":142,"openDate":"2026-08-28","closeDate":"2026-10-19","participants":24,"kp":12807511054,"t4t5kp":12755760120,"t4":106962704,"t5":584306654,"deaths":107896026,"acclaim":215543037,"healed":1143958244,"powerStart":19114937922,"powerEnd":18827532473,"powerDiff":-287405449,"ch25":332,"tracked":590},{"idx":2,"code":"#C13173","story":"Song Of Troy","season":138,"openDate":"2026-05-08","closeDate":"2026-06-29","participants":24,"kp":10341731636,"t4t5kp":10284071520,"t4":117343226,"t5":455531963,"deaths":65722014,"acclaim":160080828,"healed":975229224,"powerStart":20855809812,"powerEnd":20867478196,"powerDiff":11668384,"ch25":361,"tracked":711},{"idx":3,"code":"#C13048","story":"Tides Of War","season":134,"openDate":"2026-01-29","closeDate":"2026-03-28","participants":24,"kp":14128934656,"t4t5kp":14070869660,"t4":146566488,"t5":630260239,"deaths":134643420,"acclaim":247920298,"healed":1362424636,"powerStart":22756618167,"powerEnd":22369770721,"powerDiff":-386847446,"ch25":370,"tracked":863}],"1533":[{"idx":1,"code":"#C13292","story":"King of All Britain","season":142,"openDate":"2026-08-28","closeDate":"2026-10-19","participants":13,"kp":31696948491,"t4t5kp":31653106140,"t4":234865202,"t5":1465222706,"deaths":166154606,"acclaim":522149115,"healed":2216528624,"powerStart":14789162979,"powerEnd":14440279740,"powerDiff":-348883239,"ch25":205,"tracked":995},{"idx":2,"code":"#C13157","story":"Tides Of War","season":138,"openDate":"2026-05-08","closeDate":"2026-06-29","participants":20,"kp":30553656283,"t4t5kp":30526584980,"t4":283670992,"t5":1384493753,"deaths":110584192,"acclaim":460179589,"healed":1687040705,"powerStart":12235808502,"powerEnd":11821820943,"powerDiff":-413987559,"ch25":180,"tracked":689},{"idx":3,"code":"#C13046","story":"Tides Of War","season":134,"openDate":"2026-01-29","closeDate":"2026-03-28","participants":20,"kp":27846814208,"t4t5kp":27819522280,"t4":226424538,"t5":1277763845,"deaths":106213308,"acclaim":413925904,"healed":1446056341,"powerStart":12308784694,"powerEnd":11824869845,"powerDiff":-483914849,"ch25":216,"tracked":570}],"3653":[{"idx":1,"code":"#C13305","story":"Storm Of Stratagems","season":142,"openDate":"2026-08-28","closeDate":"2026-10-19","participants":24,"kp":12658792383,"t4t5kp":12592240000,"t4":183616498,"t5":537803751,"deaths":81854536,"acclaim":182581304,"healed":895401314,"powerStart":9757369781,"powerEnd":9566304814,"powerDiff":-191064967,"ch25":172,"tracked":911},{"idx":2,"code":"#C13198","story":"King of All Britain","season":139,"openDate":"2026-06-05","closeDate":"2026-07-27","participants":37,"kp":7748222797,"t4t5kp":7692769680,"t4":140309090,"t5":314483939,"deaths":43967735,"acclaim":101834875,"healed":489323100,"powerStart":9647254294,"powerEnd":9767420038,"powerDiff":120165744,"ch25":181,"tracked":1011},{"idx":3,"code":"#C13113","story":"Tides Of War","season":136,"openDate":"2026-03-13","closeDate":"2026-05-04","participants":24,"kp":16701947504,"t4t5kp":16651502480,"t4":250064376,"t5":707542936,"deaths":75525885,"acclaim":235359187,"healed":806610548,"powerStart":11079059767,"powerEnd":11164637143,"powerDiff":85577376,"ch25":214,"tracked":1169}],"3736":[{"idx":1,"code":"#C13283","story":"Heroic Anthem","season":142,"openDate":"2026-08-28","closeDate":"2026-10-19","participants":24,"kp":22897970704,"t4t5kp":22802520210,"t4":252239725,"t5":1014006148,"deaths":164017224,"acclaim":358130059,"healed":1560547907,"powerStart":17331915527,"powerEnd":17065742244,"powerDiff":-266173283,"ch25":315,"tracked":1505},{"idx":2,"code":"#C13184","story":"Heroic Anthem","season":139,"openDate":"2026-06-05","closeDate":"2026-07-27","participants":24,"kp":16785799223,"t4t5kp":16685546320,"t4":185286754,"t5":741633939,"deaths":134050248,"acclaim":265901067,"healed":1318623286,"powerStart":17316072044,"powerEnd":17361912206,"powerDiff":45840162,"ch25":340,"tracked":1450},{"idx":3,"code":"#C13070","story":"Tides Of War","season":135,"openDate":"2026-02-12","closeDate":"2026-04-11","participants":24,"kp":20003583325,"t4t5kp":19882521190,"t4":218311497,"t5":884970311,"deaths":138139901,"acclaim":295636513,"healed":1466044066,"powerStart":23628856382,"powerEnd":24352268241,"powerDiff":723411859,"ch25":643,"tracked":1374}],"3855":[{"idx":1,"code":"#C13295","story":"King of All Britain","season":142,"openDate":"2026-08-28","closeDate":"2026-10-19","participants":24,"kp":23776539985,"t4t5kp":23664574420,"t4":222707994,"t5":1071874724,"deaths":118032893,"acclaim":327858925,"healed":1540914181,"powerStart":15330981270,"powerEnd":15841994111,"powerDiff":511012841,"ch25":312,"tracked":1413},{"idx":2,"code":"#C13154","story":"Heroic Anthem","season":138,"openDate":"2026-04-30","closeDate":"2026-06-27","participants":16,"kp":10449304711,"t4t5kp":10242072930,"t4":645896069,"t5":189155612,"deaths":132281422,"acclaim":148950859,"healed":1323471796,"powerStart":12887440383,"powerEnd":13589752584,"powerDiff":702312201,"ch25":343,"tracked":1516},{"idx":3,"code":"#S31260","story":"Light and Darkness","season":3,"openDate":"2026-02-26","closeDate":"2026-04-17","participants":8,"kp":9596912584,"t4t5kp":9138955580,"t4":654401200,"t5":129747179,"deaths":164709945,"acclaim":0,"healed":1686577562,"powerStart":15149701938,"powerEnd":16569043113,"powerDiff":1419341175,"ch25":474,"tracked":1073}],"1185":[{"idx":1,"code":"#C13282","story":"Heroic Anthem","season":142,"openDate":"2026-08-28","closeDate":"2026-10-19","participants":20,"kp":34818387486,"t4t5kp":34782728090,"t4":499867681,"t5":1489202564,"deaths":167504140,"acclaim":490790757,"healed":1856053782,"powerStart":18649568568,"powerEnd":18100786579,"powerDiff":-548781989,"ch25":345,"tracked":793},{"idx":2,"code":"#C13156","story":"Tides Of War","season":138,"openDate":"2026-05-08","closeDate":"2026-06-29","participants":15,"kp":20876736355,"t4t5kp":20838920180,"t4":243803758,"t5":920044130,"deaths":114378151,"acclaim":326559759,"healed":1486124622,"powerStart":20010990610,"powerEnd":19886083093,"powerDiff":-124907517,"ch25":389,"tracked":835},{"idx":3,"code":"#C13037","story":"Storm Of Stratagems","season":133,"openDate":"2026-01-15","closeDate":"2026-03-14","participants":12,"kp":27177974611,"t4t5kp":27123396590,"t4":411139493,"t5":1150600083,"deaths":162983179,"acclaim":382875006,"healed":1861706982,"powerStart":27732201895,"powerEnd":27357965067,"powerDiff":-374236828,"ch25":577,"tracked":1045}],"2927":[{"idx":1,"code":"#C13294","story":"King of All Britain","season":142,"openDate":"2026-08-28","closeDate":"2026-10-19","participants":20,"kp":24220611816,"t4t5kp":24172674160,"t4":267890578,"t5":1074688419,"deaths":119412943,"acclaim":373824895,"healed":1474947402,"powerStart":11938330391,"powerEnd":11683672937,"powerDiff":-254657454,"ch25":156,"tracked":696},{"idx":2,"code":"#C13169","story":"Song Of Troy","season":138,"openDate":"2026-05-08","closeDate":"2026-06-29","participants":20,"kp":26832667611,"t4t5kp":26789027210,"t4":307404425,"t5":1185749148,"deaths":111241394,"acclaim":394774939,"healed":1435377856,"powerStart":12168558283,"powerEnd":11860920965,"powerDiff":-307637318,"ch25":162,"tracked":729},{"idx":3,"code":"#C13071","story":"Tides Of War","season":135,"openDate":"2026-02-12","closeDate":"2026-04-11","participants":32,"kp":20275402412,"t4t5kp":20239149130,"t4":227662533,"t5":898126190,"deaths":120268055,"acclaim":296768511,"healed":956951464,"powerStart":9846982306,"powerEnd":9615636310,"powerDiff":-231345996,"ch25":142,"tracked":618}],"3019":[{"idx":1,"code":"#C13319","story":"Mighty Assembly","season":143,"openDate":"2026-09-25","closeDate":"2026-11-16","participants":33,"kp":27133196174,"t4t5kp":27090055670,"t4":246335585,"t5":1231334991,"deaths":94256793,"acclaim":378461370,"healed":1306524347,"powerStart":11997198433,"powerEnd":12008943610,"powerDiff":11745177,"ch25":162,"tracked":721},{"idx":2,"code":"#C13211","story":"Heroic Anthem","season":140,"openDate":"2026-07-03","closeDate":"2026-08-24","participants":24,"kp":19688807597,"t4t5kp":19653116650,"t4":168541399,"t5":898385133,"deaths":76264577,"acclaim":271741088,"healed":1044633784,"powerStart":12432695310,"powerEnd":12262376805,"powerDiff":-170318505,"ch25":187,"tracked":771},{"idx":3,"code":"#C13124","story":"Heroic Anthem","season":137,"openDate":"2026-04-10","closeDate":"2026-06-01","participants":28,"kp":30991857166,"t4t5kp":30945582440,"t4":333407168,"t5":1380575538,"deaths":152096437,"acclaim":446750204,"healed":1464241546,"powerStart":12232241592,"powerEnd":11649573759,"powerDiff":-582667833,"ch25":203,"tracked":732}],"3808":[{"idx":1,"code":"#C13325","story":"Mighty Assembly","season":143,"openDate":"2026-09-25","closeDate":"2026-11-16","participants":34,"kp":15213639787,"t4t5kp":15088029480,"t4":181497272,"t5":663652838,"deaths":95356130,"acclaim":223044956,"healed":1227519877,"powerStart":11300808063,"powerEnd":11340932650,"powerDiff":40124587,"ch25":208,"tracked":828},{"idx":2,"code":"#C13238","story":"King Of The Nile","season":140,"openDate":"2026-07-03","closeDate":"2026-08-24","participants":12,"kp":15500143210,"t4t5kp":15337223010,"t4":318638209,"t5":607542046,"deaths":88228332,"acclaim":209890033,"healed":1340058564,"powerStart":13111052439,"powerEnd":13418205901,"powerDiff":307153462,"ch25":234,"tracked":1151},{"idx":3,"code":"#C13118","story":"Heroic Anthem","season":136,"openDate":"2026-03-19","closeDate":"2026-05-16","participants":16,"kp":16527795509,"t4t5kp":16407724250,"t4":627032343,"t5":506870041,"deaths":148515439,"acclaim":239701829,"healed":1352667422,"powerStart":10052508039,"powerEnd":10388280865,"powerDiff":335772826,"ch25":229,"tracked":894}]}};
+
+const CAMPS = [
+  { id: "Legion X: Equestris", short: "Fire", sub: "Legion X · Etruria", color: "var(--c-x)" },
+  { id: "Legion XIII: Gemina", short: "Earth", sub: "Legion XIII · Sabina", color: "var(--c-xiii)" },
+  { id: "Legion V: Alaudae", short: "Water", sub: "Legion V · Rutuli", color: "var(--c-v)" },
+  { id: "Legion VIII: Augusta", short: "Wind", sub: "Legion VIII · Volsci", color: "var(--c-viii)" },
+];
+const CAMP_META = Object.fromEntries(CAMPS.map(c => [c.id, c]));
+
+const state = {
+  dataset: "ch25",
+  vacMode: "eff",
+  rankMode: "last3",     // last3 | last1 | current
+  showAllKds: false,
+  ungroup: false,
+  expandedCamps: new Set(),
+  expandedKds: new Set(),
+  sortKey: "tot3Kp",
+  sortDir: -1,
+  barMetric: "tot3Kp",
+  trendMetric: "kp",
+};
+
+function fmt(n, digits = 2) {
+  if (n == null || isNaN(n)) return "0";
+  const abs = Math.abs(n);
+  const sign = n < 0 ? "-" : "";
+  if (abs >= 1e12) return sign + (abs / 1e12).toFixed(digits) + "T";
+  if (abs >= 1e9) return sign + (abs / 1e9).toFixed(digits) + "B";
+  if (abs >= 1e6) return sign + (abs / 1e6).toFixed(1) + "M";
+  if (abs >= 1e3) return sign + (abs / 1e3).toFixed(1) + "K";
+  return sign + String(Math.round(abs));
+}
+
+function getRows() {
+  const base = RAW[state.dataset];
+  const isEff = state.vacMode === "eff";
+  return base.map(r => {
+    const kvks = RAW.kvks[r.kd] || [];
+    const k1 = kvks.find(k => k.idx === 1) || {};
+    const sumK = f => kvks.reduce((s, k) => s + (k[f] || 0), 0);
+    const tot3Kp = sumK("kp");
+    const tot3T4 = sumK("t4");
+    const tot3T5 = sumK("t5");
+    const tot3Deaths = sumK("deaths");
+    const tot3Acclaim = sumK("acclaim");
+    const tot3Healed = sumK("healed");
+    const avg3Kp = kvks.length ? tot3Kp / kvks.length : 0;
+    return {
+      ...r,
+      dispPower: isEff ? r.effPower : r.power,
+      dispKp: isEff ? r.effKp : r.kp,
+      dispDeaths: isEff ? r.effDeaths : r.deaths,
+      dispAcclaim: isEff ? r.effAcclaim : r.acclaim,
+      tot3Kp, tot3T4, tot3T5, tot3Deaths, tot3Acclaim, tot3Healed, avg3Kp,
+      k1Kp: k1.kp || 0,
+      k1T4: k1.t4 || 0,
+      k1T5: k1.t5 || 0,
+      k1Deaths: k1.deaths || 0,
+      k1Acclaim: k1.acclaim || 0,
+      k1Healed: k1.healed || 0,
+      kvks,
+    };
+  });
+}
+
+const tt = document.getElementById("tooltip");
+function showTip(ev, html) {
+  tt.innerHTML = html;
+  tt.style.display = "block";
+  const pad = 12;
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  if (x + tt.offsetWidth > window.innerWidth - 8) x = ev.clientX - tt.offsetWidth - pad;
+  if (y + tt.offsetHeight > window.innerHeight - 8) y = ev.clientY - tt.offsetHeight - pad;
+  tt.style.left = Math.max(8, x) + "px";
+  tt.style.top = Math.max(8, y) + "px";
+}
+function hideTip() { tt.style.display = "none"; }
+
+function renderKPIs(rows) {
+  const sum = k => rows.reduce((s, r) => s + (r[k] || 0), 0);
+  const modeLbl = state.vacMode === "eff" ? "Effective" : "Total";
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="card kpi-card">
+      <div class="kpi-label">${modeLbl} Power (18 KDs)</div>
+      <div class="kpi-val">${fmt(sum("dispPower"))}</div>
+      <div class="kpi-sub">On vacation: ${fmt(sum("vacPower"))}</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="kpi-label">Last 3 KvKs Total KP</div>
+      <div class="kpi-val">${fmt(sum("tot3Kp"))}</div>
+      <div class="kpi-sub">Last KvK: ${fmt(sum("k1Kp"))} &middot; Avg: ${fmt(sum("avg3Kp"))}</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="kpi-label">Last 3 KvKs Deaths</div>
+      <div class="kpi-val">${fmt(sum("tot3Deaths"))}</div>
+      <div class="kpi-sub">3-KvK Acclaim: ${fmt(sum("tot3Acclaim"))}</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="kpi-label">Players on Vacation</div>
+      <div class="kpi-val">${sum("vacCount")}</div>
+      <div class="kpi-sub">Vac KP: ${fmt(sum("vacKp"), 1)} &middot; Dead: ${fmt(sum("vacDeaths"), 1)}</div>
+    </div>
+  `;
+}
+
+const MODE_COLS = {
+  last3: [
+    { key: "tot3Kp", label: "3-KvK KP", color: "var(--bar-kp)", subKey: "avg3Kp", subPrefix: "avg " },
+    { key: "tot3T4", label: "T4 Kills", color: "var(--bar-t4)" },
+    { key: "tot3T5", label: "T5 Kills", color: "var(--bar-t5)" },
+    { key: "tot3Deaths", label: "Dead", color: "var(--bar-dead)" },
+    { key: "tot3Acclaim", label: "Acclaim", color: "var(--bar-acclaim)" },
+    { key: "tot3Healed", label: "Healed", color: "var(--bar-healed)" },
+  ],
+  last1: [
+    { key: "k1Kp", label: "Last KvK KP", color: "var(--bar-kp)" },
+    { key: "k1T4", label: "T4 Kills", color: "var(--bar-t4)" },
+    { key: "k1T5", label: "T5 Kills", color: "var(--bar-t5)" },
+    { key: "k1Deaths", label: "Dead", color: "var(--bar-dead)" },
+    { key: "k1Acclaim", label: "Acclaim", color: "var(--bar-acclaim)" },
+    { key: "k1Healed", label: "Healed", color: "var(--bar-healed)" },
+  ],
+  current: [
+    { key: "dispPower", label: "Power", color: "var(--bar-pwr)" },
+    { key: "dispKp", label: "Lifetime KP", color: "var(--bar-kp)" },
+    { key: "dispDeaths", label: "Deaths", color: "var(--bar-dead)" },
+    { key: "dispAcclaim", label: "Acclaim", color: "var(--bar-acclaim)" },
+    { key: "ch25", label: "CH25", color: "var(--bar-t4)", isInt: true },
+    { key: "vacKp", label: "Vacation", color: "var(--bar-t5)", isVac: true },
+  ],
+};
+
+const MODE_HINTS = {
+  last3: "Totals summed across each kingdom's last 3 completed KvKs (with per-KvK avg shown underneath KP)",
+  last1: "Stats from each kingdom's most recent completed KvK (#1)",
+  current: "Live SoC seed-ranking stats & vacation impact (respects CH25 / Top 300 & Vacation toggles)",
+};
+
+function metricCell(obj, col, maxVal) {
+  const v = obj[col.key] || 0;
+  const pct = maxVal > 0 ? Math.min(100, (v / maxVal) * 100) : 0;
+  if (col.isVac) {
+    const cnt = obj.vacCount || 0;
+    const sub = cnt > 0 ? `${fmt(obj.vacPower || 0, 1)} pwr · ${fmt(obj.vacDeaths || 0, 1)} dead` : "none";
+    return `<td><div class="mcell">
+      <div class="mval">${cnt > 0 ? `<span class="vac-pill">${cnt} · ${fmt(v, 1)} KP</span>` : '<span style="color:var(--fg-muted)">0</span>'}</div>
+      <div class="msub">${sub}</div>
+      <div class="mbar-track"><div class="mbar-fill" style="width:${pct.toFixed(1)}%;background:${col.color}"></div></div>
+    </div></td>`;
+  }
+  const mainTxt = col.isInt ? String(Math.round(v)) : fmt(v, v >= 1e12 ? 2 : 1);
+  const subHtml = col.subKey ? `<div class="msub">${col.subPrefix || ""}${fmt(obj[col.subKey] || 0, 1)}/kvk</div>` : "";
+  return `<td><div class="mcell">
+    <div class="mval">${mainTxt}</div>
+    ${subHtml}
+    <div class="mbar-track"><div class="mbar-fill" style="width:${pct.toFixed(1)}%;background:${col.color}"></div></div>
+  </div></td>`;
+}
+
+function renderKdDetailRow(r, colSpan) {
+  const pbTot = (r.troop + r.building + r.tech + r.commander) || 1;
+  const pTroop = (r.troop / pbTot * 100).toFixed(1);
+  const pTech = (r.tech / pbTot * 100).toFixed(1);
+  const pBld = (r.building / pbTot * 100).toFixed(1);
+  const pCmd = (r.commander / pbTot * 100).toFixed(1);
+  const kvkRows = r.kvks.map(k => `
+    <tr>
+      <td><strong>${k.code}</strong> (S${k.season})</td>
+      <td>${k.story} <span style="color:var(--fg-muted)">(${k.openDate} &rarr; ${k.closeDate})</span></td>
+      <td>${fmt(k.kp, 1)}</td>
+      <td>${fmt(k.t4, 1)}</td>
+      <td>${fmt(k.t5, 1)}</td>
+      <td>${fmt(k.deaths, 1)}</td>
+      <td>${fmt(k.acclaim, 1)}</td>
+      <td>${fmt(k.healed, 1)}</td>
+      <td class="${k.powerDiff >= 0 ? "pos" : "neg"}">${k.powerDiff >= 0 ? "+" : ""}${fmt(k.powerDiff, 1)}</td>
+    </tr>
+  `).join("");
+  return `<tr class="kd-detail-row"><td colspan="${colSpan}">
+    <div class="detail-stack">
+      <div class="detail-meta-row">
+        <div class="mini-box">
+          <div class="mini-lbl">Power Split · SoC Rank #${r.rank} · ${r.ch25} CH25</div>
+          <div class="pb-bar">
+            <div style="width:${pTroop}%;background:var(--bar-kp)"></div>
+            <div style="width:${pTech}%;background:var(--bar-acclaim)"></div>
+            <div style="width:${pBld}%;background:var(--bar-dead)"></div>
+            <div style="width:${pCmd}%;background:var(--bar-t4)"></div>
+          </div>
+          <div class="pb-legend">
+            <span>Troop ${pTroop}%</span><span>Tech ${pTech}%</span><span>Bldg ${pBld}%</span><span>Cmd ${pCmd}%</span>
+          </div>
+        </div>
+        <div class="mini-box">
+          <div class="mini-lbl">Vacation Impact (${r.vacCount} Players)</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:5px;font-family:var(--mono);font-size:11.5px;font-weight:700">
+            <div><div class="mini-lbl">Power</div>${fmt(r.vacPower, 1)}</div>
+            <div><div class="mini-lbl">KP</div>${fmt(r.vacKp, 1)}</div>
+            <div><div class="mini-lbl">Dead</div>${fmt(r.vacDeaths, 1)}</div>
+            <div><div class="mini-lbl">Acclaim</div>${fmt(r.vacAcclaim, 1)}</div>
+          </div>
+        </div>
+      </div>
+      <table class="sub-kvk-tbl">
+        <thead>
+          <tr><th>KvK</th><th>Story / Dates</th><th>KP</th><th>T4</th><th>T5</th><th>Dead</th><th>Acclaim</th><th>Healed</th><th>Pwr Diff</th></tr>
+        </thead>
+        <tbody>${kvkRows}</tbody>
+      </table>
+    </div>
+  </td></tr>`;
+}
+
+function renderRankingTable(rows) {
+  const cols = MODE_COLS[state.rankMode];
+  if (!cols.some(c => c.key === state.sortKey) && state.sortKey !== "name") {
+    state.sortKey = cols[0].key;
+    state.sortDir = -1;
+  }
+  document.getElementById("rankHint").textContent = MODE_HINTS[state.rankMode];
+
+  const headEl = document.getElementById("rankHead");
+  headEl.innerHTML = `<th data-sort="name" class="${state.sortKey === "name" ? "sorted" : ""}">Camp / Kingdom ${state.sortKey === "name" ? (state.sortDir === -1 ? "↓" : "↑") : ""}</th>` +
+    cols.map(c => `<th data-sort="${c.key}" class="${state.sortKey === c.key ? "sorted" : ""}">${c.label} ${state.sortKey === c.key ? (state.sortDir === -1 ? "↓" : "↑") : ""}</th>`).join("");
+
+  headEl.querySelectorAll("th").forEach(th => th.addEventListener("click", () => {
+    const k = th.dataset.sort;
+    if (state.sortKey === k) state.sortDir *= -1;
+    else { state.sortKey = k; state.sortDir = k === "name" ? 1 : -1; }
+    renderRankingTable(rows);
+  }));
+
+  const bodyEl = document.getElementById("rankBody");
+  const colSpan = cols.length + 1;
+
+  if (state.ungroup) {
+    const sorted = [...rows].sort((a, b) => {
+      if (state.sortKey === "name") return (a.kd - b.kd) * state.sortDir;
+      return ((a[state.sortKey] || 0) - (b[state.sortKey] || 0)) * state.sortDir;
+    });
+    const maxMap = Object.fromEntries(cols.map(c => [c.key, Math.max(...sorted.map(r => r[c.key] || 0), 1)]));
+    bodyEl.innerHTML = sorted.map(r => {
+      const cm = CAMP_META[r.camp];
+      const open = state.expandedKds.has(r.kd);
+      let html = `<tr class="kd-child-row" data-kd="${r.kd}">
+        <td>
+          <span class="chev ${open ? "open" : ""}">&#9656;</span>
+          <span class="dot" style="background:${cm.color};margin-right:5px"></span>
+          <span class="kd-tag">#${r.kd}</span>
+          <span class="kd-sub">${cm.short} · ${r.name.replace("Kingdom of ", "")}</span>
+        </td>
+        ${cols.map(c => metricCell(r, c, maxMap[c.key])).join("")}
+      </tr>`;
+      if (open) html += renderKdDetailRow(r, colSpan);
+      return html;
+    }).join("");
+  } else {
+    const campAggs = CAMPS.map(c => {
+      const crows = rows.filter(r => r.camp === c.id);
+      const sum = k => crows.reduce((s, r) => s + (r[k] || 0), 0);
+      const agg = { camp: c, crows, name: c.short };
+      ["dispPower","dispKp","dispDeaths","dispAcclaim","ch25","vacCount","vacPower","vacKp","vacDeaths",
+       "tot3Kp","tot3T4","tot3T5","tot3Deaths","tot3Acclaim","tot3Healed","avg3Kp",
+       "k1Kp","k1T4","k1T5","k1Deaths","k1Acclaim","k1Healed"].forEach(k => agg[k] = sum(k));
+      return agg;
+    }).sort((a, b) => {
+      if (state.sortKey === "name") return a.name.localeCompare(b.name) * state.sortDir;
+      return ((a[state.sortKey] || 0) - (b[state.sortKey] || 0)) * state.sortDir;
+    });
+
+    const campMax = Object.fromEntries(cols.map(c => [c.key, Math.max(...campAggs.map(a => a[c.key] || 0), 1)]));
+    const kdMax = Object.fromEntries(cols.map(c => [c.key, Math.max(...rows.map(r => r[c.key] || 0), 1)]));
+
+    bodyEl.innerHTML = campAggs.map(agg => {
+      const isOpen = state.showAllKds || state.expandedCamps.has(agg.camp.id);
+      let html = `<tr class="camp-row" data-camp="${agg.camp.id}">
+        <td>
+          <div class="camp-cell">
+            <span class="chev ${isOpen ? "open" : ""}">&#9656;</span>
+            <span class="camp-badge" style="background:${agg.camp.color}"></span>
+            <div>
+              <div class="camp-title">${agg.camp.short} <span class="camp-meta">(${agg.crows.length} KDs)</span></div>
+              <div class="camp-meta">${agg.camp.sub}</div>
+            </div>
+          </div>
+        </td>
+        ${cols.map(c => metricCell(agg, c, campMax[c.key])).join("")}
+      </tr>`;
+
+      if (isOpen) {
+        const sortedKds = [...agg.crows].sort((a, b) => {
+          if (state.sortKey === "name") return (a.kd - b.kd) * state.sortDir;
+          return ((a[state.sortKey] || 0) - (b[state.sortKey] || 0)) * state.sortDir;
+        });
+        html += sortedKds.map(r => {
+          const kdOpen = state.expandedKds.has(r.kd);
+          let kh = `<tr class="kd-child-row" data-kd="${r.kd}">
+            <td class="kd-indent">
+              <span class="chev ${kdOpen ? "open" : ""}">&#9656;</span>
+              <span class="kd-tag">#${r.kd}</span>
+              <span class="kd-sub">${r.name.replace("Kingdom of ", "")}</span>
+            </td>
+            ${cols.map(c => metricCell(r, c, kdMax[c.key])).join("")}
+          </tr>`;
+          if (kdOpen) kh += renderKdDetailRow(r, colSpan);
+          return kh;
+        }).join("");
+      }
+      return html;
+    }).join("");
+  }
+
+  bodyEl.querySelectorAll("tr.camp-row").forEach(tr => tr.addEventListener("click", () => {
+    const cid = tr.dataset.camp;
+    if (state.showAllKds) {
+      state.showAllKds = false;
+      document.getElementById("showKdsToggle").checked = false;
+      CAMPS.forEach(c => { if (c.id !== cid) state.expandedCamps.add(c.id); else state.expandedCamps.delete(c.id); });
+    } else if (state.expandedCamps.has(cid)) {
+      state.expandedCamps.delete(cid);
+    } else {
+      state.expandedCamps.add(cid);
+    }
+    renderRankingTable(rows);
+  }));
+
+  bodyEl.querySelectorAll("tr.kd-child-row").forEach(tr => tr.addEventListener("click", () => {
+    const kd = Number(tr.dataset.kd);
+    if (state.expandedKds.has(kd)) state.expandedKds.delete(kd);
+    else state.expandedKds.add(kd);
+    renderRankingTable(rows);
+  }));
+}
+
+function renderStackedBars(rows) {
+  const keyMap = {
+    tot3Kp: "tot3Kp",
+    tot3Deaths: "tot3Deaths",
+    tot3Acclaim: "tot3Acclaim",
+    power: "dispPower",
+    kp: "dispKp",
+    vacKp: "vacKp",
+  };
+  const k = keyMap[state.barMetric];
+  const campTotals = CAMPS.map(c => {
+    const crows = rows.filter(r => r.camp === c.id).sort((a, b) => b[k] - a[k]);
+    const total = crows.reduce((s, r) => s + (r[k] || 0), 0);
+    return { camp: c, crows, total };
+  }).sort((a, b) => b.total - a.total);
+
+  const maxTotal = Math.max(...campTotals.map(x => x.total), 1);
+  const el = document.getElementById("campHbars");
+
+  el.innerHTML = campTotals.map(({ camp, crows, total }) => {
+    const trackPct = (total / maxTotal) * 100;
+    const segs = crows.map((r, idx) => {
+      const val = r[k] || 0;
+      const pct = total > 0 ? (val / total) * trackPct : 0;
+      const alpha = Math.max(0.45, 1 - idx * 0.13);
+      const label = pct > 10 ? `#${r.kd}` : "";
+      return `<div class="hbar-seg"
+        style="width:${pct.toFixed(2)}%;background:${camp.color};opacity:${alpha}"
+        data-kd="${r.kd}" data-val="${val}" data-total="${total}" data-camp="${camp.short}"
+      >${label}</div>`;
+    }).join("");
+    return `
+      <div class="hbar-row">
+        <div class="hbar-meta">
+          <span class="hbar-name"><span class="dot" style="background:${camp.color}"></span>${camp.short} <span style="color:var(--fg-muted);font-weight:400;font-size:11px">(${camp.sub})</span></span>
+          <span class="hbar-total">${fmt(total)}</span>
+        </div>
+        <div class="hbar-track">${segs}</div>
+      </div>
+    `;
+  }).join("");
+
+  el.querySelectorAll(".hbar-seg").forEach(seg => {
+    seg.addEventListener("mousemove", ev => {
+      const val = Number(seg.dataset.val);
+      const tot = Number(seg.dataset.total);
+      const share = tot ? ((val / tot) * 100).toFixed(1) : "0.0";
+      showTip(ev, `
+        <div class="tt-title">KD #${seg.dataset.kd} (${seg.dataset.camp})</div>
+        <div class="tt-row"><span>Value</span><strong>${fmt(val)}</strong></div>
+        <div class="tt-row"><span>Camp Share</span><strong>${share}%</strong></div>
+      `);
+    });
+    seg.addEventListener("mouseleave", hideTip);
+  });
+}
+
+function renderTrendChart(rows) {
+  const m = state.trendMetric;
+  const slots = [3, 2, 1];
+  const slotLabels = ["KvK #3 (Oldest)", "KvK #2", "KvK #1 (Most Recent)"];
+  const data = slots.map(idx => ({
+    idx,
+    vals: CAMPS.map(c => {
+      const crows = rows.filter(r => r.camp === c.id);
+      const total = crows.reduce((s, r) => {
+        const k = r.kvks.find(x => x.idx === idx);
+        return s + (k ? (k[m] || 0) : 0);
+      }, 0);
+      return { camp: c, total };
+    }),
+  }));
+
+  const maxV = Math.max(...data.flatMap(d => d.vals.map(v => v.total)), 1);
+  const W = 520, H = 220, padL = 52, padR = 12, padT = 14, padB = 30;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const groupW = innerW / 3;
+  const barW = Math.min(26, (groupW - 28) / 4);
+
+  let grid = "";
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (innerH * i) / 4;
+    const v = maxV * (1 - i / 4);
+    grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--bdr)" stroke-dasharray="3,3" />`;
+    grid += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="var(--fg-muted)" font-size="10" font-family="var(--mono)">${fmt(v, 0)}</text>`;
+  }
+
+  let bars = "";
+  data.forEach((d, gi) => {
+    const gx = padL + gi * groupW + (groupW - barW * 4 - 9) / 2;
+    d.vals.forEach((v, bi) => {
+      const bh = (v.total / maxV) * innerH;
+      const x = gx + bi * (barW + 3);
+      const y = padT + innerH - bh;
+      bars += `<rect class="t-bar" x="${x}" y="${y}" width="${barW}" height="${Math.max(1, bh)}" rx="3" fill="${v.camp.color}"
+        data-camp="${v.camp.short}" data-slot="${slotLabels[gi]}" data-val="${v.total}" />`;
+    });
+    bars += `<text x="${padL + gi * groupW + groupW / 2}" y="${H - 8}" text-anchor="middle" fill="var(--fg-muted)" font-size="10.5">${slotLabels[gi]}</text>`;
+  });
+
+  const box = document.getElementById("trendChart");
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:220px">${grid}${bars}</svg>`;
+  box.querySelectorAll(".t-bar").forEach(b => {
+    b.addEventListener("mousemove", ev => {
+      showTip(ev, `
+        <div class="tt-title">${b.dataset.camp} &middot; ${b.dataset.slot}</div>
+        <div class="tt-row"><span>${m.toUpperCase()}</span><strong>${fmt(Number(b.dataset.val))}</strong></div>
+      `);
+    });
+    b.addEventListener("mouseleave", hideTip);
+  });
+}
+
+function renderScatterChart(rows) {
+  const maxX = Math.max(...rows.map(r => r.dispPower), 1) * 1.06;
+  const minX = Math.min(...rows.map(r => r.dispPower)) * 0.90;
+  const maxY = Math.max(...rows.map(r => r.tot3Kp), 1) * 1.12;
+  const maxVac = Math.max(...rows.map(r => r.vacKp), 1);
+
+  const W = 520, H = 220, padL = 52, padR = 18, padT = 14, padB = 30;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const sx = v => padL + ((v - minX) / (maxX - minX || 1)) * innerW;
+  const sy = v => padT + innerH - (v / maxY) * innerH;
+
+  let grid = "";
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (innerH * i) / 4;
+    const v = maxY * (1 - i / 4);
+    grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--bdr)" stroke-dasharray="3,3" />`;
+    grid += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="var(--fg-muted)" font-size="10" font-family="var(--mono)">${fmt(v, 0)}</text>`;
+  }
+  for (let i = 0; i <= 4; i++) {
+    const x = padL + (innerW * i) / 4;
+    const v = minX + ((maxX - minX) * i) / 4;
+    grid += `<text x="${x}" y="${H - 8}" text-anchor="middle" fill="var(--fg-muted)" font-size="10" font-family="var(--mono)">${fmt(v, 1)}</text>`;
+  }
+
+  const pts = rows.map(r => {
+    const cx = sx(r.dispPower);
+    const cy = sy(r.tot3Kp);
+    const rad = 5 + Math.sqrt((r.vacKp || 0) / maxVac) * 7;
+    const c = CAMP_META[r.camp].color;
+    return `
+      <g class="s-pt" style="cursor:pointer" data-kd="${r.kd}">
+        <circle cx="${cx}" cy="${cy}" r="${rad.toFixed(1)}" fill="${c}" fill-opacity="0.72" stroke="${c}" stroke-width="1.5" />
+        <text x="${cx}" y="${cy - rad - 3}" text-anchor="middle" fill="var(--fg)" font-size="9.5" font-family="var(--mono)">${r.kd}</text>
+      </g>
+    `;
+  }).join("");
+
+  const box = document.getElementById("scatterChart");
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:220px">${grid}${pts}</svg>`;
+  const byKd = Object.fromEntries(rows.map(r => [r.kd, r]));
+  box.querySelectorAll(".s-pt").forEach(pt => {
+    const r = byKd[Number(pt.dataset.kd)];
+    pt.addEventListener("mousemove", ev => {
+      showTip(ev, `
+        <div class="tt-title">KD #${r.kd} — ${r.name}</div>
+        <div class="tt-row"><span>Camp</span><strong>${CAMP_META[r.camp].short}</strong></div>
+        <div class="tt-row"><span>Power</span><strong>${fmt(r.dispPower)}</strong></div>
+        <div class="tt-row"><span>3-KvK Total KP</span><strong>${fmt(r.tot3Kp)}</strong></div>
+        <div class="tt-row"><span>Last KvK KP</span><strong>${fmt(r.k1Kp)}</strong></div>
+        <div class="tt-row"><span>Vacation</span><strong>${r.vacCount} (${fmt(r.vacKp)})</strong></div>
+      `);
+    });
+    pt.addEventListener("mouseleave", hideTip);
+  });
+}
+
+function renderAll() {
+  const rows = getRows();
+  renderKPIs(rows);
+  renderRankingTable(rows);
+  renderStackedBars(rows);
+  renderTrendChart(rows);
+  renderScatterChart(rows);
+}
+
+document.querySelectorAll("#datasetSeg button").forEach(b => b.addEventListener("click", () => {
+  state.dataset = b.dataset.val;
+  document.querySelectorAll("#datasetSeg button").forEach(x => x.classList.toggle("active", x === b));
+  renderAll();
+}));
+document.querySelectorAll("#vacSeg button").forEach(b => b.addEventListener("click", () => {
+  state.vacMode = b.dataset.val;
+  document.querySelectorAll("#vacSeg button").forEach(x => x.classList.toggle("active", x === b));
+  renderAll();
+}));
+document.querySelectorAll("#rankModeSeg button").forEach(b => b.addEventListener("click", () => {
+  state.rankMode = b.dataset.mode;
+  document.querySelectorAll("#rankModeSeg button").forEach(x => x.classList.toggle("active", x === b));
+  renderRankingTable(getRows());
+}));
+document.getElementById("showKdsToggle").addEventListener("change", ev => {
+  state.showAllKds = ev.target.checked;
+  if (!state.showAllKds) state.expandedCamps.clear();
+  renderRankingTable(getRows());
+});
+document.getElementById("ungroupToggle").addEventListener("change", ev => {
+  state.ungroup = ev.target.checked;
+  renderRankingTable(getRows());
+});
+document.querySelectorAll("#barMetricSeg button").forEach(b => b.addEventListener("click", () => {
+  state.barMetric = b.dataset.m;
+  document.querySelectorAll("#barMetricSeg button").forEach(x => x.classList.toggle("active", x === b));
+  renderStackedBars(getRows());
+}));
+document.querySelectorAll("#trendMetricSeg button").forEach(b => b.addEventListener("click", () => {
+  state.trendMetric = b.dataset.m;
+  document.querySelectorAll("#trendMetricSeg button").forEach(x => x.classList.toggle("active", x === b));
+  renderTrendChart(getRows());
+}));
+
+renderAll();
+</script>
+</body>
+</html>

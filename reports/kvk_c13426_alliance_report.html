@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KvK C13426 — True Per-KvK Adjusted 3-KvK Alliance Report</title>
+<style>
+  :root {
+    --c-fire: var(--chart-1, #f43f5e);
+    --c-earth: var(--chart-2, #f59e0b);
+    --c-water: var(--chart-3, #06b6d4);
+    --c-wind: var(--chart-4, #818cf8);
+    --r: var(--radius, 10px);
+    --bg-card: var(--card, #14171f);
+    --bg-sec: var(--secondary, #1c202b);
+    --fg: var(--foreground, #eef1f6);
+    --fg-muted: var(--muted-foreground, #94a3b8);
+    --bdr: var(--border, rgba(148, 163, 184, 0.18));
+    --accent: var(--primary, #60a5fa);
+    --ok: var(--success, #22c55e);
+    --bad: var(--destructive, #ef4444);
+    --warn: var(--warning, #f59e0b);
+    --mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    --sans: var(--font-sans, system-ui, -apple-system, Segoe UI, Roboto, sans-serif);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; font-family: var(--sans); color: var(--fg); font-size: 12.5px; line-height: 1.4; }
+  .wrap { display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--bg-card); border: 1px solid var(--bdr); border-radius: var(--r); padding: 16px; }
+  .ctrl-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; }
+  .seg { display: inline-flex; background: var(--bg-sec); border: 1px solid var(--bdr); border-radius: calc(var(--r) - 2px); padding: 2px; gap: 2px; }
+  .seg button { border: none; background: transparent; color: var(--fg-muted); font-family: var(--sans); font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: calc(var(--r) - 4px); cursor: pointer; }
+  .seg button.active { background: var(--accent); color: var(--primary-foreground, #0b0e14); }
+  .formula-pill { font-family: var(--mono); font-size: 11px; background: var(--bg-sec); border: 1px solid var(--bdr); border-radius: 6px; padding: 4px 8px; color: var(--fg); }
+  .sec-hdr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 10px; }
+  .sec-title { font-size: 13.5px; font-weight: 700; }
+  .sec-sub { font-size: 11px; color: var(--fg-muted); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+  .opt-card { border-top: 3px solid var(--topc); display: flex; flex-direction: column; gap: 10px; }
+  .opt-hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+  .pill { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+  .pill-ok { background: rgba(34,197,94,0.16); color: var(--ok); }
+  .pill-warn { background: rgba(245,158,11,0.16); color: var(--warn); }
+  .sub-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted); margin-bottom: 5px; }
+  .m-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px; }
+  .m-row:last-child { margin-bottom: 0; }
+  .m-top { display: flex; justify-content: space-between; font-size: 11px; }
+  .m-nums { font-family: var(--mono); font-weight: 700; }
+  .pos { color: var(--ok); }
+  .neg { color: var(--bad); }
+  .neu { color: var(--warn); }
+  .split { height: 7px; border-radius: 99px; overflow: hidden; display: flex; background: var(--bg-sec); gap: 2px; }
+  .split-l { height: 100%; border-radius: 99px 0 0 99px; }
+  .split-r { height: 100%; border-radius: 0 99px 99px 0; opacity: 0.45; }
+  .div { border-top: 1px solid var(--bdr); padding-top: 9px; }
+  .verdict { background: var(--bg-sec); border: 1px solid var(--bdr); border-radius: 7px; padding: 8px 10px; font-size: 11px; line-height: 1.45; }
+  .camp-bars { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 620px) { .camp-bars { grid-template-columns: 1fr; } }
+  .bar-row { margin-bottom: 8px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-top { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; }
+  .bar-name { font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .bar-track { height: 13px; background: var(--bg-sec); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th { text-align: right; padding: 6px 5px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg-muted); border-bottom: 1px solid var(--bdr); white-space: nowrap; }
+  th:first-child { text-align: left; }
+  td { padding: 6px 5px; border-bottom: 1px solid var(--bdr); text-align: right; font-family: var(--mono); white-space: nowrap; }
+  td:first-child { text-align: left; font-family: var(--sans); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card ctrl-bar">
+    <div class="seg" id="baseSeg">
+      <button data-v="t3" class="active">True Adj. 3-KvK Avg</button>
+      <button data-v="a1">Adj. Last KvK (#1)</button>
+      <button data-v="r3">Raw 3-KvK Avg</button>
+    </div>
+    <div class="formula-pill">DKP = T4&times;4 + T5&times;10 + Dead&times;15</div>
+  </div>
+
+  <div class="two-col" id="optionsGrid"></div>
+
+  <div class="card">
+    <div class="sec-hdr">
+      <div>
+        <div class="sec-title" id="barsTitle">True Per-KvK Adjusted 3-KvK Output (Excl. Vacation)</div>
+        <div class="sec-sub" id="barsSub">Each KvK (#1, #2, #3) normalized independently using its own End-of-KvK player list vs. Dec 23 Active CH25</div>
+      </div>
+    </div>
+    <div class="camp-bars" id="campBars"></div>
+  </div>
+
+  <div class="card">
+    <div class="sec-hdr">
+      <div>
+        <div class="sec-title">Core Loyalty &amp; Player Turnover (15,943 Player Records Across 3 KvKs)</div>
+        <div class="sec-sub">Tracks returning core vs. migrant turnover between KvK #2 and KvK #1 by Governor ID</div>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Camp</th>
+            <th>3-KvK Core</th>
+            <th>K1 DKP from Core</th>
+            <th>Left (K2&rarr;K1)</th>
+            <th>Joined (K2&rarr;K1)</th>
+            <th>Net Migr. KP</th>
+            <th>Vac Excluded</th>
+          </tr>
+        </thead>
+        <tbody id="turnBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const C = {"Fire":{"effPwr":48066770168.0,"vacCnt":39,"vacKp":79592073450.0,"t3Kp":100920460261.75919,"t3T4":2235934117.2161617,"t3T5":3880102370.4855385,"t3Dead":505366117.4789484,"t3Dkp":55325251935.90426,"a1Kp":87307874705.39084,"a1T4":855547441.3269876,"a1T5":3922358575.7586956,"a1Dead":491228051.38794255,"a1Dkp":50014196293.71405,"r3Kp":88894303454.33333,"r3T4":1261439794.6666665,"r3T5":3791483280.666667,"r3Dead":537614474.6666667,"r3Dkp":51024809105.33333,"core3":756,"k1N":1340,"retDkp":47467861882.0,"totK1Dkp":59617558769.0,"leftN":477,"leftKp":110761835406.0,"joinN":404,"joinKp":245642327635.0},"Earth":{"effPwr":34670118057.0,"vacCnt":26,"vacKp":92959130447.0,"t3Kp":94705214338.53287,"t3T4":1484788909.8067636,"t3T5":3977283540.7913356,"t3Dead":442652468.6100681,"t3Dkp":52351778076.29143,"a1Kp":89782253354.60849,"a1T4":1033476263.2941712,"a1T5":3960589884.949376,"a1Dead":414194451.70427036,"a1Dkp":49952720678.234505,"r3Kp":92911285286.0,"r3T4":1268183290.6666667,"r3T5":3998567776.0,"r3Dead":464706799.99999994,"r3Dkp":52029012922.66667,"core3":550,"k1N":877,"retDkp":52807435478.0,"totK1Dkp":56597531199.0,"leftN":258,"leftKp":176238675080.0,"joinN":161,"joinKp":119422822748.0},"Water":{"effPwr":35813526310.0,"vacCnt":23,"vacKp":39886533637.0,"t3Kp":97816815928.65225,"t3T4":1028937620.310051,"t3T5":4359140116.905184,"t3Dead":365767315.25061464,"t3Dkp":53193661379.05127,"a1Kp":79343675692.68909,"a1T4":792368034.7585374,"a1T5":3559040399.392989,"a1Dead":332472679.78165567,"a1Dkp":43746966329.68887,"r3Kp":88260345802.33334,"r3T4":913881691.0,"r3T5":3941823980.6666665,"r3Dead":398154490.3333333,"r3Dkp":49046083925.666664,"core3":593,"k1N":1209,"retDkp":37858660083.0,"totK1Dkp":47291138133.0,"leftN":418,"leftKp":168084317368.0,"joinN":458,"joinKp":289875211149.0},"Wind":{"effPwr":49777216209.0,"vacCnt":26,"vacKp":48150273237.0,"t3Kp":81730214643.71436,"t3T4":1224862368.8073797,"t3T5":3458771837.1642056,"t3Dead":499969178.8966297,"t3Dkp":46986705530.32102,"a1Kp":72105760413.67561,"a1T4":726016613.5352725,"a1T5":3234657545.147753,"a1Dead":450673889.710054,"a1Dkp":42010750251.269424,"r3Kp":85911032684.33333,"r3T4":1091738462.6666665,"r3T5":3736968256.0,"r3Dead":528993828.0,"r3Dkp":49671543830.666664,"core3":704,"k1N":1221,"retDkp":38687536023.0,"totK1Dkp":49075946249.0,"leftN":390,"leftKp":177920451998.0,"joinN":354,"joinKp":268116968007.0}};
+const COLORS = { Fire: "var(--c-fire)", Earth: "var(--c-earth)", Water: "var(--c-water)", Wind: "var(--c-wind)" };
+const ORDER = ["Earth", "Fire", "Water", "Wind"];
+const st = { base: "t3" };
+
+function fmt(n, d=1) {
+  const a = Math.abs(n), s = n < 0 ? "-" : "";
+  if (a >= 1e12) return s + (a/1e12).toFixed(2) + "T";
+  if (a >= 1e9) return s + (a/1e9).toFixed(d) + "B";
+  if (a >= 1e6) return s + (a/1e6).toFixed(d) + "M";
+  return s + Math.round(a);
+}
+function pctStr(u, t) {
+  const p = (u - t) / (t || 1) * 100;
+  const cls = p > 2 ? "pos" : (p < -2 ? "neg" : "neu");
+  return `<span class="${cls}">(${p >= 0 ? "+" : ""}${p.toFixed(1)}%)</span>`;
+}
+function splitBar(u, t, colL, colR) {
+  const wL = (u / ((u + t) || 1) * 100).toFixed(1);
+  const wR = (100 - Number(wL)).toFixed(1);
+  return `<div class="split"><div class="split-l" style="width:${wL}%;background:${colL}"></div><div class="split-r" style="width:${wR}%;background:${colR}"></div></div>`;
+}
+
+function render() {
+  const p = st.base;
+  const lbl = p === "t3" ? "True 3-Avg" : (p === "a1" ? "Adj. K1" : "Raw 3-Avg");
+  const kpK = p + "Kp", t4K = p + "T4", t5K = p + "T5", ddK = p + "Dead", dkpK = p + "Dkp";
+
+  const titles = {
+    t3: ["True Per-KvK Adjusted 3-KvK Output (Excl. Vacation)", "Each KvK (#1, #2, #3) normalized independently using its own End-of-KvK player list vs. Dec 23 Active CH25"],
+    a1: ["Adjusted Last KvK (#1) Output (Excl. Vacation)", "KvK #1 scaled by exact active retention (End-of-KvK-#1 CH25 → Dec 23 Excl. Vacation)"],
+    r3: ["Historical 3-KvK Average Output (Unadjusted)", "Pure unadjusted average across each kingdom's last 3 completed KvKs"],
+  };
+  document.getElementById("barsTitle").textContent = titles[p][0];
+  document.getElementById("barsSub").textContent = titles[p][1];
+
+  const sum2 = (a, b) => ({ pwr: C[a].effPwr + C[b].effPwr, kp: C[a][kpK] + C[b][kpK], dd: C[a][ddK] + C[b][ddK] });
+  const A_us = sum2("Earth", "Fire"), A_th = sum2("Water", "Wind");
+  const B_us = sum2("Earth", "Wind"), B_th = sum2("Fire", "Water");
+
+  const efDkpPct = (C.Earth[dkpK] - C.Fire[dkpK]) / C.Fire[dkpK] * 100;
+  const ewDkpPct = (C.Earth[dkpK] - C.Wind[dkpK]) / C.Wind[dkpK] * 100;
+
+  document.getElementById("optionsGrid").innerHTML = `
+    <div class="card opt-card" style="--topc:var(--c-fire)">
+      <div class="opt-hdr">
+        <div>
+          <div class="sec-title">Option A: Ally Fire</div>
+          <div class="sec-sub">Earth + Fire vs. Water + Wind</div>
+        </div>
+        <span class="pill pill-ok">Easier War · Tight Star</span>
+      </div>
+      <div>
+        <div class="sub-lbl">1. 2v2 War Strength (Us vs. Enemies)</div>
+        <div class="m-row">
+          <div class="m-top"><span>Eff. CH25 Power</span><span class="m-nums">${fmt(A_us.pwr)} vs ${fmt(A_th.pwr)} ${pctStr(A_us.pwr, A_th.pwr)}</span></div>
+          ${splitBar(A_us.pwr, A_th.pwr, "var(--warn)", "var(--fg-muted)")}
+        </div>
+        <div class="m-row">
+          <div class="m-top"><span>${lbl} KP</span><span class="m-nums">${fmt(A_us.kp)} vs ${fmt(A_th.kp)} ${pctStr(A_us.kp, A_th.kp)}</span></div>
+          ${splitBar(A_us.kp, A_th.kp, "var(--ok)", "var(--fg-muted)")}
+        </div>
+        <div class="m-row">
+          <div class="m-top"><span>${lbl} Deaths</span><span class="m-nums">${fmt(A_us.dd)} vs ${fmt(A_th.dd)} ${pctStr(A_us.dd, A_th.dd)}</span></div>
+          ${splitBar(A_us.dd, A_th.dd, "var(--ok)", "var(--fg-muted)")}
+        </div>
+      </div>
+      <div class="div">
+        <div class="sub-lbl">2. Star Race — Earth vs. Fire (Winning 2 Only)</div>
+        <div class="m-row">
+          <div class="m-top"><span>${lbl} T5 (&times;10)</span><span class="m-nums">${fmt(C.Earth[t5K], 2)} vs ${fmt(C.Fire[t5K], 2)} ${pctStr(C.Earth[t5K], C.Fire[t5K])}</span></div>
+          ${splitBar(C.Earth[t5K], C.Fire[t5K], "var(--c-earth)", "var(--c-fire)")}
+        </div>
+        <div class="m-row">
+          <div class="m-top"><span>${lbl} T4 (&times;4)</span><span class="m-nums">${fmt(C.Earth[t4K], 2)} vs ${fmt(C.Fire[t4K], 2)} ${pctStr(C.Earth[t4K], C.Fire[t4K])}</span></div>
+          ${splitBar(C.Earth[t4K], C.Fire[t4K], "var(--c-earth)", "var(--c-fire)")}
+        </div>
+        <div class="m-row">
+          <div class="m-top"><span>${lbl} Deaths (&times;15)</span><span class="m-nums">${fmt(C.Earth[ddK])} vs ${fmt(C.Fire[ddK])} ${pctStr(C.Earth[ddK], C.Fire[ddK])}</span></div>
+          ${splitBar(C.Earth[ddK], C.Fire[ddK], "var(--c-earth)", "var(--c-fire)")}
+        </div>
+        <div class="m-row">
+          <div class="m-top"><span><strong>${lbl} DKP</strong></span><span class="m-nums">${fmt(C.Earth[dkpK], 2)} vs ${fmt(C.Fire[dkpK], 2)} ${pctStr(C.Earth[dkpK], C.Fire[dkpK])}</span></div>
+          ${splitBar(C.Earth[dkpK], C.Fire[dkpK], "var(--c-earth)", "var(--c-fire)")}
+        </div>
+      </div>
+      <div class="verdict">
+        <strong>Star Race vs Fire:</strong> <strong>${efDkpPct >= 0 ? "+" : ""}${efDkpPct.toFixed(1)}%</strong> for Earth (${lbl}). Clearer 2v2 win (+9% to +17% KP) with a close star race.
+      </div>
+    </div>
+
+    <div class="card opt-card" style="--topc:var(--c-wind)">
+      <div class="opt-hdr">
+        <div>
+          <div class="sec-title">Option B: Ally Wind</div>
+          <div class="sec-sub">Earth + Wind vs. Fire + Water</div>
+        </div>
+        <span class="pill pill-warn">Harder War · Easy Star</span>
+      </div>
+      <div>
+        <div class="sub-lbl">1. 2v2 War Strength (Us vs. Enemies)</div>
+        <div class="m-row">
+          <div class="m-top"><span>Eff. CH25 Power</span><span class="m-nums">${fmt(B_us.pwr)} vs ${fmt(B_th.pwr)} ${pctStr(B_us.pwr, B_th.pwr)}</span></div>
+          ${splitBar(B_us.pwr, B_th.pwr, "var(--ok)", "var(--fg-muted)")}
+        </div>
+        <div class="m-row">
+          <div class="m-top"><span>${lbl} KP</span><span class="m-nums">${fmt(B_us.kp)} vs ${fmt(B_th.kp)} ${pctStr(B_us.kp, B_th.kp)}</span></div>
+          ${splitBar(B_us.kp, B_th.kp, "var(--bad)", "var(--fg-muted)")}
+        </div>
+        <div class="m-row">
+          <div class="m-top"><span>${lbl} Deaths</span><span class="m-nums">${fmt(B_us.dd)} vs ${fmt(B_th.dd)} ${pctStr(B_us.dd, B_th.dd)}</span></div>
+          ${splitBar(B_us.dd, B_th.dd, "var(--ok)", "var(--fg-muted)")}
+        </div>
+      </div>
+      <div class="div">
+        <div class="sub-lbl">2. Star Race — Earth vs. Wind (Winning 2 Only)</div>
+        <div class="m-row">
+          <div class="m-top"><span>${lbl} T5 (&times;10)</span><span class="m-nums">${fmt(C.Earth[t5K], 2)} vs ${fmt(C.Wind[t5K], 2)} ${pctStr(C.Earth[t5K], C.Wind[t5K])}</span></div>
+          ${splitBar(C.Earth[t5K], C.Wind[t5K], "var(--c-earth)", "var(--c-wind)")}
+        </div>
+        <div class="m-row">
+          <div class="m-top"><span>${lbl} T4 (&times;4)</span><span class="m-nums">${fmt(C.Earth[t4K], 2)} vs ${fmt(C.Wind[t4K], 2)} ${pctStr(C.Earth[t4K], C.Wind[t4K])}</span></div>
+          ${splitBar(C.Earth[t4K], C.Wind[t4K], "var(--c-earth)", "var(--c-wind)")}
+        </div>
+        <div class="m-row">
+          <div class="m-top"><span>${lbl} Deaths (&times;15)</span><span class="m-nums">${fmt(C.Earth[ddK])} vs ${fmt(C.Wind[ddK])} ${pctStr(C.Earth[ddK], C.Wind[ddK])}</span></div>
+          ${splitBar(C.Earth[ddK], C.Wind[ddK], "var(--c-earth)", "var(--c-wind)")}
+        </div>
+        <div class="m-row">
+          <div class="m-top"><span><strong>${lbl} DKP</strong></span><span class="m-nums">${fmt(C.Earth[dkpK], 2)} vs ${fmt(C.Wind[dkpK], 2)} ${pctStr(C.Earth[dkpK], C.Wind[dkpK])}</span></div>
+          ${splitBar(C.Earth[dkpK], C.Wind[dkpK], "var(--c-earth)", "var(--c-wind)")}
+        </div>
+      </div>
+      <div class="verdict">
+        <strong>Star Race vs Wind:</strong> <strong>+${ewDkpPct.toFixed(1)}%</strong> for Earth (${lbl}). Easy star win, but Fire + Water are the #1 and #2 camps on True 3-KvK DKP.
+      </div>
+    </div>
+  `;
+
+  const renderCol = (title, key, d=1) => {
+    const ranked = [...ORDER].sort((a,b) => C[b][key] - C[a][key]);
+    const mx = Math.max(...ranked.map(c => C[c][key]));
+    return `<div><div class="sub-lbl">${title}</div>` + ranked.map(c => `
+      <div class="bar-row">
+        <div class="bar-top"><span class="bar-name"><span class="dot" style="background:${COLORS[c]}"></span>${c}</span><span class="m-nums">${fmt(C[c][key], d)}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${(C[c][key]/mx*100).toFixed(1)}%;background:${COLORS[c]}"></div></div>
+      </div>
+    `).join("") + `</div>`;
+  };
+
+  document.getElementById("campBars").innerHTML =
+    renderCol(lbl + " DKP", dkpK, 2) +
+    renderCol(lbl + " KP", kpK, 1) +
+    renderCol(lbl + " Deaths", ddK, 1);
+
+  document.getElementById("turnBody").innerHTML = ORDER.map(c => {
+    const x = C[c];
+    const retPct = (x.retDkp / x.totK1Dkp * 100).toFixed(1);
+    const netKp = x.joinKp - x.leftKp;
+    return `<tr>
+      <td><span class="dot" style="background:${COLORS[c]};margin-right:6px"></span>${c}</td>
+      <td>${x.core3} / ${x.k1N}</td>
+      <td class="${Number(retPct) > 88 ? "pos" : ""}">${retPct}%</td>
+      <td>${x.leftN} (${fmt(x.leftKp, 0)})</td>
+      <td>${x.joinN} (${fmt(x.joinKp, 0)})</td>
+      <td class="${netKp >= 0 ? "pos" : "neg"}">${netKp >= 0 ? "+" : ""}${fmt(netKp, 1)}</td>
+      <td style="color:var(--warn)">${x.vacCnt} · ${fmt(x.vacKp, 0)}</td>
+    </tr>`;
+  }).join("");
+}
+
+document.querySelectorAll("#baseSeg button").forEach(b => b.addEventListener("click", () => {
+  st.base = b.dataset.v;
+  document.querySelectorAll("#baseSeg button").forEach(x => x.classList.toggle("active", x === b));
+  render();
+}));
+render();
+</script>
+</body>
+</html>
